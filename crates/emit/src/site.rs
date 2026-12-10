@@ -970,7 +970,8 @@ impl<'m> ApiWriter<'_, 'm> {
             self.push_text(&note);
             self.blank();
         }
-        if let Some(text) = prose_of(member.item) {
+        // A property holding a container with no docs of its own shows the container's.
+        if let Some(text) = prose_of(plan.model.docs_of(member.item)) {
             let text = self.prose(text);
             self.push_text(&text);
             self.blank();

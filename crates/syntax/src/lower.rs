@@ -287,7 +287,8 @@ impl Lowerer {
         if let Some(LastStmt::Return(ret)) = block.last_stmt() {
             let span = span_of(ret);
             let values = ret.returns().iter().map(|e| self.value(e, None)).collect();
-            let ret = Return { values, line: span.start_line, scope, span };
+            let leading = self.leading_for(ret);
+            let ret = Return { values, line: span.start_line, scope, span, leading };
             let owner = self.function_scope_of(scope);
             if let Some(owner) = self.scopes.get_mut(owner) {
                 owner.returns.push(ret.clone());

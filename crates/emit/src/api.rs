@@ -122,21 +122,28 @@ impl<'m> Plan<'m> {
         None
     }
 
-    /// The members a container's page shows, inlined containers' included, in docs order.
+    /// The members a container's page shows, inlined containers' included, in docs order; a
+    /// property holding an inlined container comes first, followed by the container's members.
     pub fn members(&self, container: &'m Item) -> Vec<Member<'m>> {
-        let mut out = Vec::new();
-        self.collect_members(container, "", None, &mut out, 0);
+        let (mut out, mut holders) = (Vec::new(), Vec::new());
+        self.collect_members(container, "", None, &mut out, &mut holders, 0);
         // Stable, so entries and undocumented members keep the model's order.
         out.sort_by(|a, b| doc_position(a.item).cmp(&doc_position(b.item)));
+        // Outer holders are found first, so an inner one's block stays inside the outer one's.
+        for path in holders {
+            out = gather(out, &path);
+        }
         out
     }
 
+    /// Adds the members to `out`, and to `holders` the paths of properties holding inlined containers.
     fn collect_members(
         &self,
         container: &'m Item,
         prefix: &str,
         inherited: Option<&str>,
         out: &mut Vec<Member<'m>>,
+        holders: &mut Vec<String>,
         depth: usize,
     ) {
         for item in self.model.members(container) {
@@ -153,7 +160,7 @@ impl<'m> Plan<'m> {
                 .unwrap_or(GENERAL)
                 .to_owned();
             let sep = if item.kind == Kind::Method { ':' } else { '.' };
-            // A property holding a container shown here: itself if documented, then the members.
+            // A property holding a container shown here: itself, then the container's members.
             let shown_here = self.model.aliases.get(&item.id).and_then(|target| {
                 let (host, name) = self.inlined.get(target.as_str())?;
                 (*host == container.id && *name == item.name).then_some(target)
@@ -162,11 +169,10 @@ impl<'m> Plan<'m> {
                 && depth < 8
                 && let Some(inner) = self.model.get(target)
             {
-                if item.is_documented() {
-                    out.push(Member { item, path: path.clone(), sep, group: group.clone() });
-                }
+                out.push(Member { item, path: path.clone(), sep, group: group.clone() });
+                holders.push(path.clone());
                 let inherited = item.attrs.tags.first().map(String::as_str).or(inherited);
-                self.collect_members(inner, &format!("{path}."), inherited, out, depth + 1);
+                self.collect_members(inner, &format!("{path}."), inherited, out, holders, depth + 1);
                 continue;
             }
             out.push(Member { item, path, sep, group });
@@ -305,6 +311,34 @@ fn doc_position(item: &Item) -> (u8, &str, u32) {
     }
 }
 
+/// The holder at `path` and the members below it moved together to where the first of them is,
+/// holder first; a holder with no `@tag` joins the group of the member after it.
+fn gather<'m>(members: Vec<Member<'m>>, path: &str) -> Vec<Member<'m>> {
+    let below = format!("{path}.");
+    let (mut block, mut rest) = (Vec::new(), Vec::new());
+    let mut at = None;
+    for member in members {
+        if member.path == path {
+            at.get_or_insert(rest.len());
+            block.insert(0, member);
+        } else if member.path.starts_with(&below) {
+            at.get_or_insert(rest.len());
+            block.push(member);
+        } else {
+            rest.push(member);
+        }
+    }
+    if let [holder, next, ..] = block.as_mut_slice()
+        && holder.path == path
+        && holder.item.attrs.tags.is_empty()
+    {
+        holder.group = next.group.clone();
+    }
+    let at = at.unwrap_or(rest.len());
+    rest.splice(at..at, block);
+    rest
+}
+
 /// The path of a member below its container: its ID without the container's.
 fn member_path(container: &Item, item: &Item) -> String {
     for sep in ['.', ':'] {
@@ -360,7 +394,8 @@ fn unique(taken: &mut BTreeSet<String>, folder: &str, name: &str) -> String {
     candidate
 }
 
-/// Undocumented containers held by another container's property, shown on its page.
+/// Containers held by another container's property and with no docs of their own, shown on its
+/// page. The property's docs speak for such a container without moving it.
 fn inlined_containers(model: &PackageModel) -> BTreeMap<&str, (&str, &str)> {
     let mut out = BTreeMap::new();
     for (alias, target) in &model.aliases {
@@ -369,7 +404,7 @@ fn inlined_containers(model: &PackageModel) -> BTreeMap<&str, (&str, &str)> {
         };
         let Some(host) = property.parent.as_deref() else { continue };
         if !container.is_container()
-            || model.docs_of(container).is_documented()
+            || model.own_docs(container).is_some()
             || host == target
             || out.contains_key(target.as_str())
         {

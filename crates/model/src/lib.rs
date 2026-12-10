@@ -77,16 +77,36 @@ impl PackageModel {
         container.members.iter().filter_map(|id| self.items.get(id))
     }
 
-    /// The item whose docs speak for `item`: itself, or an undocumented class's documented type.
+    /// The item whose docs speak for `item`: its [own docs](Self::own_docs), else those of the
+    /// container it holds, else those of a property holding it.
     pub fn docs_of<'a>(&'a self, item: &'a Item) -> &'a Item {
-        if item.is_documented() {
-            return item;
-        }
-        self.class_types
-            .get(&item.id)
-            .and_then(|ty| self.items.get(ty))
-            .filter(|ty| ty.is_documented())
+        self.own_docs(item)
+            .or_else(|| self.held_container(item).and_then(|container| self.own_docs(container)))
+            .or_else(|| self.holders(item).find_map(|property| self.own_docs(property)))
             .unwrap_or(item)
+    }
+
+    /// The item itself when documented, else an undocumented class's documented type.
+    pub fn own_docs<'a>(&'a self, item: &'a Item) -> Option<&'a Item> {
+        if item.is_documented() {
+            return Some(item);
+        }
+        self.class_types.get(&item.id).and_then(|ty| self.items.get(ty)).filter(|ty| ty.is_documented())
+    }
+
+    /// The container a property holds, unless it is the property's own parent (`Client.Raw`).
+    pub fn held_container(&self, property: &Item) -> Option<&Item> {
+        let target = self.alias_of(&property.id)?;
+        (target.is_container() && property.parent.as_deref() != Some(target.id.as_str())).then_some(target)
+    }
+
+    /// The properties holding a container ([`held_container`](Self::held_container)), by ID.
+    pub fn holders<'a>(&'a self, container: &'a Item) -> impl Iterator<Item = &'a Item> + 'a {
+        self.aliases
+            .iter()
+            .filter(move |(_, target)| **target == container.id)
+            .filter_map(|(property, _)| self.items.get(property))
+            .filter(move |property| self.held_container(property).is_some())
     }
 
     /// Resolves a doc link's text (`Server.WaitReady`, `Signal:Connect`) to an item ID.

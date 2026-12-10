@@ -276,6 +276,36 @@ fn a_callable_package() {
 }
 
 #[test]
+fn comments_above_a_returned_function_belong_to_the_package() {
+    let base = std::env::temp_dir().join(format!("gloss-model-returned-{}", std::process::id()));
+    let package_with = |name: &str, comment: &str| {
+        let dir = base.join(name);
+        std::fs::create_dir_all(dir.join("src")).expect("temp dir");
+        std::fs::write(dir.join("default.project.json"), r#"{ "name": "adapter", "tree": { "$path": "src" } }"#)
+            .expect("manifest");
+        let code = "return function(scope: Scope?): number\n\treturn 1\nend\n";
+        let source = format!("export type Scope = {{ any }}\n\n{comment}\n{code}");
+        std::fs::write(dir.join("src").join("init.luau"), source).expect("source");
+        let project = gloss_resolve::load(&dir);
+        let surface = gloss_resolve::surface(&project.packages[0]);
+        gloss_model::build(&project.root, &project.packages[0], &surface)
+    };
+
+    let m = package_with("doc", "--[=[\n\tCreates an adapter.\n\t@param scope Scope? -- Cleanup scope.\n]=]");
+    assert_eq!(summary(item(&m, "adapter")), "Creates an adapter.");
+    let call = item(&m, "adapter.__call");
+    assert_eq!(summary(call), "Creates an adapter.");
+    assert_eq!(call.signature.as_ref().expect("signature").params[0].desc.as_deref(), Some("Cleanup scope."));
+
+    // A `--[[ ]]` comment there is a note, which `gloss fix --suggested` can make a doc.
+    let m = package_with("note", "--[[\nCreates an adapter.\n]]");
+    let call = item(&m, "adapter.__call");
+    assert!(call.doc.is_none());
+    assert_eq!(call.note.as_ref().expect("note").form, DocForm::Block);
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
 fn a_one_line_comment_below_a_block_is_a_note() {
     let m = model("comments");
 

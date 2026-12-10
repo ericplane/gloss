@@ -29,12 +29,18 @@ pub(super) fn check(model: &PackageModel, item: &Item, out: &mut Vec<Diagnostic>
         ),
         None => {
             let diagnostic = Diagnostic::new(Rule::MissingDocs, file, line, message);
-            match model.class_types.get(&item.id).and_then(|ty| model.get(ty)) {
-                Some(ty) => diagnostic.with_help(format!(
+            if let Some(ty) = model.class_types.get(&item.id).and_then(|ty| model.get(ty)) {
+                diagnostic.with_help(format!(
                     "a doc comment on the type `{}` it is made from documents it too",
                     ty.name
-                )),
-                None => diagnostic,
+                ))
+            } else if let Some(holder) = model.holders(item).next() {
+                diagnostic.with_help(format!(
+                    "a doc comment on the property `{}` holding it documents it too",
+                    display(model, holder)
+                ))
+            } else {
+                diagnostic
             }
         }
     };
@@ -318,7 +324,36 @@ mod tests {
             ],
             "an alias whose target is not in the model is still reported"
         );
+        assert_eq!(
+            only(run(&model), Rule::MissingDocs)[0].help.as_deref(),
+            Some("a doc comment on the property `Server.Exchange` holding it documents it too")
+        );
         assert_eq!(coverage(&model).total, 2);
+    }
+
+    #[test]
+    fn a_container_is_documented_by_the_property_holding_it() {
+        let mut model = package([
+            container("Datatypes", Kind::Namespace).code(8),
+            item("Net.Datatypes", Kind::Property)
+                .code(40)
+                .doc(36, &["Field types."]),
+            container("Client", Kind::Namespace).code(100),
+            item("Client.Raw", Kind::Property)
+                .code(120)
+                .doc(118, &["The client itself."]),
+        ]);
+        model
+            .aliases
+            .insert("Net.Datatypes".into(), "Datatypes".into());
+        model.aliases.insert("Client.Raw".into(), "Client".into());
+        assert_eq!(
+            findings(&model),
+            ["src/init.luau:100 namespace `Client` has no description [Client]"],
+            "a property of the container itself does not document it"
+        );
+        let coverage = coverage(&model);
+        assert_eq!((coverage.documented, coverage.total), (1, 2));
     }
 
     #[test]

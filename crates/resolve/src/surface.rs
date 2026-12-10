@@ -1845,12 +1845,13 @@ impl Ctx {
 
         let decl = match syntax.resolve_name(ret.scope, &root_name, ret.span.start_byte) {
             Binding::Local(d) if value.unwrapped().as_path().is_some() => Some(self.decl_ref(entry, d)),
+            // `return function(...)` or `return { ... }`: the comments above it document the package.
             _ => Some(DeclRef {
                 file: self.paths[entry].clone(),
                 line: ret.line,
                 decl: None,
                 field: None,
-                comments: CommentRun::default(),
+                comments: CommentRun::of(&ret.leading),
             }),
         };
         let mut item = self.make_item(root_name.clone(), &abs, decl, Via::Root);

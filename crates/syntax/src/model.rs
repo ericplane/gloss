@@ -725,6 +725,8 @@ pub struct Return {
     /// The innermost scope the statement is in (for resolving names in `values`).
     pub scope: ScopeId,
     pub span: Span,
+    /// Comments directly above the statement.
+    pub leading: Leading,
 }
 
 #[derive(Debug, Clone)]

@@ -192,8 +192,9 @@ fn api_pages_match_the_old_generator() {
          <div class=\"api-signature\">\n\n```lua wrap\nServer.WaitReady(player: Player, info: ReadyInfo?): boolean\n```\n\n</div>\n\n\
          Types: [`ReadyInfo`](../types/#readyinfo)\n\nWaits for the handshake; see [`Server.OnReady`](./#onready).\n"
     ), "{server}");
-    // The undocumented container held by `Server.Exchange` is shown inside, under its name.
-    assert!(server.contains("## Exchange {#exchange}\n\n### .Exchange.Attempt {#exchange-attempt}\n"), "{server}");
+    // The undocumented container held by `Server.Exchange` is shown inside, after the property.
+    assert!(server.contains("## Exchange {#exchange}\n\n### .Exchange {#exchange_1}\n"), "{server}");
+    assert!(server.contains("Server.Exchange: Exchange\n```\n\n</div>\n\n### .Exchange.Attempt {#exchange-attempt}\n"), "{server}");
     assert!(server.contains("Server.Exchange.Attempt(a: Player): boolean"), "{server}");
     assert!(!server.contains("_Hidden"));
     // Types behind a class link to the class page.
@@ -478,6 +479,20 @@ fn a_class_with_no_docs_shows_its_types() {
     let exchange = file(&output, "site/docs/api/exchange.md");
     assert!(exchange.contains("Trading between players."), "{exchange}");
     assert!(!file(&output, "site/docs/api/server.md").contains("## Exchange"));
+}
+
+#[test]
+fn a_property_holding_a_container_shows_its_docs_when_it_has_none() {
+    let mut model = model();
+    let property = model.items.get_mut("Net.Server").unwrap();
+    property.summary = None;
+    property.description = None;
+    let output = starlight(&config(), &[&model], &sources()).unwrap();
+    let net = file(&output, "site/docs/api/net.md");
+    let entry = net.split("### .Server").nth(1).and_then(|rest| rest.split("\n### ").next()).unwrap_or_default();
+    assert!(entry.contains("The server lifecycle API."), "{net}");
+    let llms = file(&output, "site/llms.txt");
+    assert!(llms.contains("/api/net/#server): The server lifecycle API.\n"), "{llms}");
 }
 
 #[test]

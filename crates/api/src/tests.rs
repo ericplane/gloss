@@ -105,6 +105,7 @@ const EXPECTED: &[&str] = &[
     "class Remote [server] [client]",
     "call Remote(name: string): Remote [server] [client]",
     "namespace Server",
+    "property Server.Exchange: Exchange",
     "function Server.Exchange.Attempt(a: Player): boolean",
     "function Server.Old() [deprecated] [unreleased]",
     "function Server.WaitReady(player: Player, timeout: number?): boolean [server] [yields]",
@@ -189,8 +190,14 @@ fn hidden_items_and_types_behind_a_class_are_left_out() {
     }
     // `Exchange` is shown on `Server`'s page, so it has no line of its own.
     assert!(!lines.iter().any(|line| line.starts_with("namespace Exchange") || line.starts_with("function Exchange")));
-    // The undocumented property that holds it isn't on the page either.
-    assert!(!lines.iter().any(|line| line.starts_with("property Server.Exchange")));
+}
+
+#[test]
+fn docs_on_the_property_holding_a_container_change_no_line() {
+    let mut model = model();
+    let before = lines(&model);
+    model.items.get_mut("Server.Exchange").unwrap().summary = Some("Trading between players.".to_owned());
+    assert_eq!(lines(&model), before);
 }
 
 #[test]
@@ -212,6 +219,7 @@ fn parsing_reads_entries_back_by_key() {
             "class Remote",
             "call Remote",
             "namespace Server",
+            "property Server.Exchange",
             "function Server.Exchange.Attempt",
             "function Server.Old",
             "function Server.WaitReady",

@@ -74,7 +74,8 @@ pub(crate) fn write(
     for &index in &pages {
         let page = &builder.pages[index];
         let Some(container) = builder.container(index) else { continue };
-        let members = builder.plans[page.package].members(container);
+        let plan = &builder.plans[page.package];
+        let members = plan.members(container);
         if members.is_empty() {
             continue;
         }
@@ -82,7 +83,7 @@ pub(crate) fn write(
         for member in members {
             let anchor = builder.anchor_of(page.package, &member.item.id);
             let name = format!("{}{}{}", container.name, member.sep, member.path);
-            let note = member.item.summary.as_deref().map(plain).unwrap_or_default();
+            let note = plan.model.docs_of(member.item).summary.as_deref().map(plain).unwrap_or_default();
             out.push_str(&entry(&name, &url(&page.location, anchor.as_deref()), &note));
         }
     }
