@@ -1,0 +1,125 @@
+name: Release
+
+# To release: set the version in Cargo.toml, run `cargo build` so Cargo.lock follows, add a
+# `## X.Y.Z` section to CHANGELOG.md, commit, and push a `vX.Y.Z` tag. This drafts a GitHub
+# release with the binaries and that section as notes; publish the draft by hand.
+# Asset names follow Rojo's, so Rokit, Aftman and Foreman pick the right one.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  version:
+    name: Check the version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The tag matches Cargo.toml and CHANGELOG.md has its section
+        id: check
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          manifest="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          if [ "$version" != "$manifest" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match version $manifest in Cargo.toml"
+            exit 1
+          fi
+          if ! awk -v v="$version" '$1 == "##" && $2 == v { found = 1 } END { exit !found }' CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## $version' section"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: [ci, version]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x86_64, os: windows-latest, target: x86_64-pc-windows-msvc, exe: gloss.exe }
+          # musl: one static binary for any Linux.
+          - { name: linux-x86_64, os: ubuntu-latest, target: x86_64-unknown-linux-musl, exe: gloss }
+          # Both run on the arm64 runner; x86_64 is cross-compiled.
+          - { name: macos-x86_64, os: macos-latest, target: x86_64-apple-darwin, exe: gloss }
+          - { name: macos-aarch64, os: macos-latest, target: aarch64-apple-darwin, exe: gloss }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --target ${{ matrix.target }} --no-self-update
+          rustup default stable
+      - name: Install musl tools
+        if: endsWith(matrix.target, '-musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Build
+        run: cargo build --release --locked -p gloss-cli --target ${{ matrix.target }}
+      - name: Check the binary
+        run: |
+          bin="target/${{ matrix.target }}/release/${{ matrix.exe }}"
+          if [ "${{ matrix.name }}" = "macos-x86_64" ]; then
+            file "$bin" | grep -q x86_64 # cross-compiled: check the architecture only
+          else
+            "$bin" --version
+          fi
+      - name: Package
+        run: |
+          asset="gloss-${{ needs.version.outputs.version }}-${{ matrix.name }}.zip"
+          cd "target/${{ matrix.target }}/release"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            7z a "$GITHUB_WORKSPACE/$asset" "${{ matrix.exe }}"
+          else
+            zip "$GITHUB_WORKSPACE/$asset" "${{ matrix.exe }}"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.name }}
+          path: gloss-*.zip
+          if-no-files-found: error
+
+  draft:
+    name: Draft the release
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Notes from CHANGELOG.md
+        run: |
+          awk -v v="${{ needs.version.outputs.version }}" '
+            $1 == "##" { if (found) exit; if ($2 == v) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > notes.md
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip --draft --verify-tag \
+            --title "gloss ${{ needs.version.outputs.version }}" --notes-file notes.md

@@ -1,0 +1,17 @@
+[package]
+name = "gloss-emit"
+description = "Site output: Starlight and plain Markdown pages, sidebar and llms.txt from the docs model"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+gloss-doc.workspace = true
+gloss-model.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+toml.workspace = true

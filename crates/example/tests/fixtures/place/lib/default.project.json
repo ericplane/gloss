@@ -1,0 +1,1 @@
+{ "name": "Lib", "emitLegacyScripts": false, "globIgnorePaths": ["src/Ignored/**", "**/*.spec.luau"], "tree": { "$path": "src" } }

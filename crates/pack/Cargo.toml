@@ -1,0 +1,12 @@
+[package]
+name = "gloss-pack"
+description = "Rewrites a Luau file's doc comments for publishing: summary lines, none, or all of them"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+gloss-syntax.workspace = true
+gloss-doc.workspace = true

@@ -1,0 +1,19 @@
+[package]
+name = "gloss-example"
+description = "Type-checks fenced Luau blocks in guides against the package with luau-lsp"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+gloss-syntax.workspace = true
+gloss-check.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ignore.workspace = true
+globset.workspace = true
+
+[dev-dependencies]
+toml.workspace = true

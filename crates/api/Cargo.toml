@@ -1,0 +1,18 @@
+[package]
+name = "gloss-api"
+description = "The API snapshot: every public name with its signature, one per line, and how two snapshots differ"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+gloss-model.workspace = true
+gloss-emit.workspace = true
+gloss-typetext.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+toml.workspace = true

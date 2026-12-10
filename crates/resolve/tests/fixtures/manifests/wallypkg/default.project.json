@@ -1,0 +1,6 @@
+{
+	"name": "WallyPkg",
+	"tree": {
+		"$path": "lib"
+	}
+}

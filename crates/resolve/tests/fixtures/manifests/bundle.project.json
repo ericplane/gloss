@@ -1,0 +1,9 @@
+{
+	"name": "Bundle",
+	"tree": {
+		"$className": "Folder",
+		"One": { "$path": "bundle/One.luau" },
+		"Two": { "$path": "bundle/Two" },
+		"Gone": { "$path": "bundle/Gone" }
+	}
+}

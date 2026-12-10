@@ -1,0 +1,11 @@
+[package]
+name = "gloss-syntax"
+description = "full_moon behind a small API, with per-file error isolation"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+full_moon.workspace = true

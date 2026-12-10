@@ -1,0 +1,11 @@
+{
+	"name": "Model",
+	"tree": {
+		"$className": "Folder",
+		"README": { "$path": "README.luau" },
+		"Packages": {
+			"$className": "Folder",
+			"Lib": { "$path": "../src" }
+		}
+	}
+}

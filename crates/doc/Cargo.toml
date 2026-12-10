@@ -1,0 +1,11 @@
+[package]
+name = "gloss-doc"
+description = "Doc comment reader: Moonwave tags, `---` comments and one-line summaries"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true

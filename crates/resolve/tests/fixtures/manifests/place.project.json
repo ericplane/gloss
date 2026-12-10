@@ -1,0 +1,9 @@
+{
+	"name": "Game",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"Core": { "$path": "core" }
+		}
+	}
+}

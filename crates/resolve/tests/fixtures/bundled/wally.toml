@@ -1,0 +1,4 @@
+[package]
+name = "acme/lib"
+version = "0.1.0"
+realm = "shared"

@@ -1,0 +1,4 @@
+[package]
+name = "acme/wallypkg"
+version = "0.1.0"
+realm = "shared"

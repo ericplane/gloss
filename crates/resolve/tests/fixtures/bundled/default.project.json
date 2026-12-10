@@ -1,0 +1,6 @@
+{
+	"name": "Lib",
+	"tree": {
+		"$path": "src"
+	}
+}

@@ -1,0 +1,35 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+repository = "https://github.com/ericplane/gloss"
+
+[workspace.dependencies]
+gloss-syntax = { path = "crates/syntax" }
+gloss-resolve = { path = "crates/resolve" }
+gloss-doc = { path = "crates/doc" }
+gloss-model = { path = "crates/model" }
+gloss-check = { path = "crates/check" }
+gloss-example = { path = "crates/example" }
+gloss-edit = { path = "crates/edit" }
+gloss-sidecar = { path = "crates/sidecar" }
+gloss-typetext = { path = "crates/typetext" }
+gloss-probe = { path = "crates/probe" }
+gloss-emit = { path = "crates/emit" }
+gloss-pack = { path = "crates/pack" }
+gloss-api = { path = "crates/api" }
+
+full_moon = { version = "3.1", features = ["luau"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+ignore = "0.4"
+clap = { version = "4", features = ["derive"] }
+anyhow = "1"
+strsim = "0.11"
+globset = "0.4"

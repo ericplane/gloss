@@ -1,0 +1,6 @@
+{
+	"name": "requires",
+	"tree": {
+		"$path": "src"
+	}
+}

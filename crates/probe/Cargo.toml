@@ -1,0 +1,19 @@
+[package]
+name = "gloss-probe"
+description = "Type probes: the types the Luau type checker gives API members, through luau-lsp"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+gloss-model.workspace = true
+gloss-example.workspace = true
+gloss-typetext.workspace = true
+gloss-syntax.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+toml.workspace = true

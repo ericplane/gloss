@@ -1,0 +1,16 @@
+[package]
+name = "gloss-model"
+description = "Symbol table and the versioned JSON model"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+gloss-syntax.workspace = true
+gloss-resolve.workspace = true
+gloss-doc.workspace = true
+gloss-sidecar.workspace = true
+serde.workspace = true
+serde_json.workspace = true

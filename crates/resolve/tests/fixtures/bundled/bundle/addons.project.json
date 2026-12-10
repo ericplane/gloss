@@ -1,0 +1,8 @@
+{
+	"name": "Addons",
+	"tree": {
+		"$className": "Folder",
+		"One": { "$path": "../addons/One.luau" },
+		"Two": { "$path": "../addons/Two.luau" }
+	}
+}

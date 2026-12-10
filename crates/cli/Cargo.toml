@@ -1,0 +1,34 @@
+[package]
+name = "gloss-cli"
+description = "Docs checker and generator for Luau"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "gloss"
+path = "src/main.rs"
+
+[dependencies]
+gloss-syntax.workspace = true
+gloss-resolve.workspace = true
+gloss-doc.workspace = true
+gloss-model.workspace = true
+gloss-check.workspace = true
+gloss-example.workspace = true
+gloss-edit.workspace = true
+gloss-sidecar.workspace = true
+gloss-probe.workspace = true
+gloss-emit.workspace = true
+gloss-pack.workspace = true
+gloss-api.workspace = true
+clap.workspace = true
+anyhow.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+
+# Colours and the window width in the Windows console.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Console"] }

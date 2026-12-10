@@ -1,0 +1,6 @@
+{
+	"name": "modules",
+	"tree": {
+		"$path": "src"
+	}
+}

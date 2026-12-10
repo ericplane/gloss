@@ -1,0 +1,11 @@
+[package]
+name = "gloss-edit"
+description = "Text edits, diffs and safe writes for the commands that rewrite files"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+similar = "2"

@@ -1,0 +1,11 @@
+# alias	expansion (string unions the spike's regex missed; only those whose message was not cut)
+EconomyFieldSpec	string | { Name: string, Prefix: boolean? }
+LeaderboardStatus	"Degraded" | "Healthy" | "Starting"
+LogLevel	"Debug" | "Error" | "Fatal" | "Info" | "Warn"
+MapKeyType	"integer" | "string"
+OpKind	"Clear" | "Init" | "Insert" | "Remove" | "Set"
+PathSegment	number | string
+ProductState	"not-loaded" | "owned" | "paid-random-restricted" | "policy-pending" | "purchasable"
+SessionState	"Loading" | "Ready" | "SessionEnded"
+Status	"Degraded" | "Healthy" | "Outage"
+Visibility	"Replicated" | "ServerOnly" | "Shared"

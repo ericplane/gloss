@@ -1,0 +1,447 @@
+{
+ "name": "GlossExamples",
+ "className": "DataModel",
+ "filePaths": [
+  "place.project.json"
+ ],
+ "children": [
+  {
+   "name": "ReplicatedStorage",
+   "className": "ReplicatedStorage",
+   "children": [
+    {
+     "name": "Packages",
+     "className": "Folder",
+     "children": [
+      {
+       "name": "Lib",
+       "className": "ModuleScript",
+       "filePaths": [
+        "lib/src/init.luau",
+        "lib/default.project.json"
+       ],
+       "children": [
+        {
+         "name": "Cfg",
+         "className": "ModuleScript",
+         "filePaths": [
+          "lib/src/Cfg.yaml"
+         ]
+        },
+        {
+         "name": "Cfgc",
+         "className": "ModuleScript",
+         "filePaths": [
+          "lib/src/Cfgc.jsonc"
+         ]
+        },
+        {
+         "name": "Client",
+         "className": "Script",
+         "filePaths": [
+          "lib/src/Client.client.luau"
+         ]
+        },
+        {
+         "name": "Config",
+         "className": "ModuleScript",
+         "filePaths": [
+          "lib/src/Config.toml"
+         ]
+        },
+        {
+         "name": "Data",
+         "className": "ModuleScript",
+         "filePaths": [
+          "lib/src/Data.json"
+         ]
+        },
+        {
+         "name": "Empty",
+         "className": "Folder",
+         "children": [
+          {
+           "name": "data",
+           "className": "StringValue",
+           "filePaths": [
+            "lib/src/Empty/data.txt"
+           ]
+          }
+         ]
+        },
+        {
+         "name": "G.legacy",
+         "className": "ModuleScript",
+         "filePaths": [
+          "lib/src/G.legacy.luau"
+         ]
+        },
+        {
+         "name": "Ignored",
+         "className": "Folder"
+        },
+        {
+         "name": "L.local",
+         "className": "ModuleScript",
+         "filePaths": [
+          "lib/src/L.local.luau"
+         ]
+        },
+        {
+         "name": "Meta",
+         "className": "Configuration",
+         "filePaths": [
+          "lib/src/Meta/init.meta.json"
+         ],
+         "children": [
+          {
+           "name": "M",
+           "className": "ModuleScript",
+           "filePaths": [
+            "lib/src/Meta/M.luau"
+           ]
+          }
+         ]
+        },
+        {
+         "name": "Nested",
+         "className": "Script",
+         "filePaths": [
+          "lib/src/Nested/init.server.luau",
+          "lib/src/Nested/init.meta.json"
+         ],
+         "children": [
+          {
+           "name": "Child",
+           "className": "ModuleScript",
+           "filePaths": [
+            "lib/src/Nested/Child.luau"
+           ]
+          }
+         ]
+        },
+        {
+         "name": "Notes",
+         "className": "StringValue",
+         "filePaths": [
+          "lib/src/Notes.txt"
+         ]
+        },
+        {
+         "name": "Old",
+         "className": "ModuleScript",
+         "filePaths": [
+          "lib/src/Old.lua"
+         ]
+        },
+        {
+         "name": "P",
+         "className": "Script",
+         "filePaths": [
+          "lib/src/P.plugin.luau"
+         ]
+        },
+        {
+         "name": "Remotes",
+         "className": "Folder",
+         "children": [
+          {
+           "name": "F",
+           "className": "Folder",
+           "filePaths": [
+            "lib/src/Remotes/F.model.json"
+           ],
+           "children": [
+            {
+             "name": "Inner",
+             "className": "ModuleScript"
+            }
+           ]
+          },
+          {
+           "name": "R",
+           "className": "RemoteEvent",
+           "filePaths": [
+            "lib/src/Remotes/R.model.json"
+           ]
+          }
+         ]
+        },
+        {
+         "name": "Server",
+         "className": "Script",
+         "filePaths": [
+          "lib/src/Server.server.luau"
+         ]
+        },
+        {
+         "name": "SubProj",
+         "className": "Folder",
+         "filePaths": [
+          "lib/src/Sub/default.project.json"
+         ],
+         "children": [
+          {
+           "name": "K",
+           "className": "ModuleScript",
+           "filePaths": [
+            "lib/src/Sub/k.luau"
+           ]
+          }
+         ]
+        },
+        {
+         "name": "T",
+         "className": "LocalizationTable",
+         "filePaths": [
+          "lib/src/T.csv"
+         ]
+        },
+        {
+         "name": "Util",
+         "className": "ModuleScript",
+         "filePaths": [
+          "lib/src/Util.luau",
+          "lib/src/Util.meta.json"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Shared",
+     "className": "Folder",
+     "children": [
+      {
+       "name": "Addon",
+       "className": "ModuleScript",
+       "filePaths": [
+        "addon.luau"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ServerScriptService",
+   "className": "ServerScriptService",
+   "children": [
+    {
+     "name": "LibDir",
+     "className": "ModuleScript",
+     "filePaths": [
+      "lib/src/init.luau",
+      "lib/default.project.json"
+     ],
+     "children": [
+      {
+       "name": "Cfg",
+       "className": "ModuleScript",
+       "filePaths": [
+        "lib/src/Cfg.yaml"
+       ]
+      },
+      {
+       "name": "Cfgc",
+       "className": "ModuleScript",
+       "filePaths": [
+        "lib/src/Cfgc.jsonc"
+       ]
+      },
+      {
+       "name": "Client",
+       "className": "Script",
+       "filePaths": [
+        "lib/src/Client.client.luau"
+       ]
+      },
+      {
+       "name": "Config",
+       "className": "ModuleScript",
+       "filePaths": [
+        "lib/src/Config.toml"
+       ]
+      },
+      {
+       "name": "Data",
+       "className": "ModuleScript",
+       "filePaths": [
+        "lib/src/Data.json"
+       ]
+      },
+      {
+       "name": "Empty",
+       "className": "Folder",
+       "children": [
+        {
+         "name": "data",
+         "className": "StringValue",
+         "filePaths": [
+          "lib/src/Empty/data.txt"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "G.legacy",
+       "className": "ModuleScript",
+       "filePaths": [
+        "lib/src/G.legacy.luau"
+       ]
+      },
+      {
+       "name": "Ignored",
+       "className": "Folder"
+      },
+      {
+       "name": "L.local",
+       "className": "ModuleScript",
+       "filePaths": [
+        "lib/src/L.local.luau"
+       ]
+      },
+      {
+       "name": "Meta",
+       "className": "Configuration",
+       "filePaths": [
+        "lib/src/Meta/init.meta.json"
+       ],
+       "children": [
+        {
+         "name": "M",
+         "className": "ModuleScript",
+         "filePaths": [
+          "lib/src/Meta/M.luau"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Nested",
+       "className": "Script",
+       "filePaths": [
+        "lib/src/Nested/init.server.luau",
+        "lib/src/Nested/init.meta.json"
+       ],
+       "children": [
+        {
+         "name": "Child",
+         "className": "ModuleScript",
+         "filePaths": [
+          "lib/src/Nested/Child.luau"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Notes",
+       "className": "StringValue",
+       "filePaths": [
+        "lib/src/Notes.txt"
+       ]
+      },
+      {
+       "name": "Old",
+       "className": "ModuleScript",
+       "filePaths": [
+        "lib/src/Old.lua"
+       ]
+      },
+      {
+       "name": "P",
+       "className": "Script",
+       "filePaths": [
+        "lib/src/P.plugin.luau"
+       ]
+      },
+      {
+       "name": "Remotes",
+       "className": "Folder",
+       "children": [
+        {
+         "name": "F",
+         "className": "Folder",
+         "filePaths": [
+          "lib/src/Remotes/F.model.json"
+         ],
+         "children": [
+          {
+           "name": "Inner",
+           "className": "ModuleScript"
+          }
+         ]
+        },
+        {
+         "name": "R",
+         "className": "RemoteEvent",
+         "filePaths": [
+          "lib/src/Remotes/R.model.json"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Server",
+       "className": "Script",
+       "filePaths": [
+        "lib/src/Server.server.luau"
+       ]
+      },
+      {
+       "name": "SubProj",
+       "className": "Folder",
+       "filePaths": [
+        "lib/src/Sub/default.project.json"
+       ],
+       "children": [
+        {
+         "name": "K",
+         "className": "ModuleScript",
+         "filePaths": [
+          "lib/src/Sub/k.luau"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "T",
+       "className": "LocalizationTable",
+       "filePaths": [
+        "lib/src/T.csv"
+       ]
+      },
+      {
+       "name": "Util",
+       "className": "ModuleScript",
+       "filePaths": [
+        "lib/src/Util.luau",
+        "lib/src/Util.meta.json"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "StarterPlayer",
+   "className": "StarterPlayer",
+   "children": [
+    {
+     "name": "StarterPlayerScripts",
+     "className": "StarterPlayerScripts",
+     "children": [
+      {
+       "name": "Plugin",
+       "className": "LocalScript",
+       "filePaths": [
+        "plugin/init.client.luau"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

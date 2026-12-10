@@ -1,0 +1,6 @@
+name = "acme/core"
+version = "0.1.0"
+
+[target]
+environment = "roblox"
+lib = "core/init.luau"

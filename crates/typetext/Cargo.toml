@@ -1,0 +1,10 @@
+[package]
+name = "gloss-typetext"
+description = "Luau type text as luau-lsp prints it: parsing, printing, parameter-name merge, alias re-sugaring"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]

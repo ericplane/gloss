@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 128">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #15151a;
+      }
+
+      .cls-2 {
+        stroke: #26262e;
+      }
+
+      .cls-2, .cls-3, .cls-4 {
+        fill: none;
+      }
+
+      .cls-2, .cls-4 {
+        stroke-miterlimit: 10;
+      }
+
+      .cls-3 {
+        stroke: url(#linear-gradient);
+        stroke-linejoin: round;
+        stroke-width: 13px;
+      }
+
+      .cls-3, .cls-4 {
+        stroke-linecap: round;
+      }
+
+      .cls-4 {
+        opacity: .85;
+        stroke: #fff;
+        stroke-width: 4px;
+      }
+    </style>
+    <linearGradient id="linear-gradient" x1="12.454" y1="130.685" x2="102.539" y2="14.861" gradientUnits="userSpaceOnUse">
+      <stop offset=".264" stop-color="#7457f2"/>
+      <stop offset=".605" stop-color="#9d7bfa"/>
+      <stop offset=".885" stop-color="#c9b6ff"/>
+    </linearGradient>
+  </defs>
+  <g id="lowercase-b">
+    <path id="Tile" class="cls-1" d="M0,104V24C0,10.8,10.8,0,24,0h80c13.2,0,24,10.8,24,24v80c0,13.2-10.8,24-24,24H24C10.8,128,0,117.2,0,104Z"/>
+    <path id="Hairline" class="cls-2" d="M2,104V24C2,11.9,11.9,2,24,2h80c12.1,0,22,9.9,22,22v80c0,12.1-9.9,22-22,22H24C11.9,126,2,116.1,2,104Z"/>
+    <path id="Letter" class="cls-3" d="M85,31v47c0,11-8,19-20,19-7,0-17-4-20-8M85,50c0-10.493-9.402-19-21-19s-21,8.507-21,19,9.402,19,21,19S85,60.493,85,50Z"/>
+    <path id="Glint" class="cls-4" d="M41.842,46.44c1.396-7.212,6.909-13.199,14.463-15.704"/>
+  </g>
+</svg>

@@ -1,0 +1,16 @@
+{
+  "name": "GlossExamples",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Packages": { "$className": "Folder", "Lib": { "$path": "lib/default.project.json" } },
+      "Shared": { "$className": "Folder", "Addon": { "$path": "addon.luau" } }
+    },
+    "ServerScriptService": { "$className": "ServerScriptService", "LibDir": { "$path": "lib" } },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": { "$className": "StarterPlayerScripts", "Plugin": { "$path": "plugin" } }
+    }
+  }
+}
