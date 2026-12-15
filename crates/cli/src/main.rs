@@ -34,6 +34,7 @@ macro_rules! eprintln {
 mod api;
 mod changes;
 mod check;
+mod dts;
 mod eject;
 mod emit;
 mod fix;
@@ -42,6 +43,7 @@ mod pack;
 mod probe;
 mod progress;
 mod project;
+mod serve;
 mod slim;
 mod sync;
 mod terminal;
@@ -93,6 +95,10 @@ enum Command {
     Pack(pack::PackArgs),
     /// Write or check the API snapshot: every public name with its signature, one per line (dry run unless --write)
     Api(api::ApiArgs),
+    /// Serve the [output.site] site on localhost, rebuilding and reloading it as you edit
+    Serve(serve::ServeArgs),
+    /// Write roblox-ts doc comments from the Luau docs ([dts] in gloss.toml; dry run unless --write)
+    Dts(dts::DtsArgs),
 }
 
 /// Which project and packages a command works on.
@@ -175,6 +181,7 @@ fn dispatch(cli: Cli) -> u8 {
         Command::Eject(args) => args.write.quiet,
         Command::Inline(args) => args.write.quiet,
         Command::Api(args) => args.write.quiet,
+        Command::Dts(args) => args.write.quiet,
         _ => false,
     };
     // `gloss check` ends with its own line that says how long it took.
@@ -193,6 +200,8 @@ fn dispatch(cli: Cli) -> u8 {
         Command::Inline(args) => eject::run_inline(args),
         Command::Pack(args) => pack::run(args),
         Command::Api(args) => api::run(args),
+        Command::Serve(args) => serve::run(args),
+        Command::Dts(args) => dts::run(args),
     };
     match result {
         Ok(code) => {

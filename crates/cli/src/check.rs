@@ -162,6 +162,14 @@ pub fn run(args: CheckArgs) -> anyhow::Result<u8> {
             report.push(diagnostic);
         }
     }
+    if project.config.dts.is_some() {
+        stage.next("Checking declarations");
+        for diagnostic in crate::dts::diagnostics(&project, &built, &args.target)? {
+            if let Some(diagnostic) = config.apply(diagnostic) {
+                report.push(diagnostic);
+            }
+        }
+    }
 
     let example_mode = if args.no_examples {
         ExampleMode::Off

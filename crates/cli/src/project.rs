@@ -15,7 +15,7 @@ use crate::Target;
 pub const CONFIG_FILE: &str = "gloss.toml";
 
 /// Top-level tables `gloss.toml` may have. Others are reported and ignored.
-const KNOWN_TABLES: &[&str] = &["package", "docs", "check", "example", "probe", "output", "api", "pack"];
+const KNOWN_TABLES: &[&str] = &["package", "docs", "check", "example", "probe", "output", "api", "pack", "dts"];
 
 /// Files that mark a project root when there is no `gloss.toml`.
 const MANIFESTS: &[&str] = &["pesde.toml", "wally.toml", "default.project.json"];
@@ -45,6 +45,8 @@ pub struct Config {
     pub pack: PackConfig,
     /// The `[api]` table: where `gloss api` keeps the API snapshots, and for which packages.
     pub api: gloss_api::ApiConfig,
+    /// The `[dts]` table: roblox-ts declarations checked against the Luau docs.
+    pub dts: Option<gloss_dts::DtsConfig>,
 }
 
 /// The `[pack]` table: defaults for `gloss pack`.
@@ -88,9 +90,10 @@ impl PackConfig {
     }
 }
 
-/// The `[output]` table: `[output.starlight]`, `[output.markdown]` and `[output.pesde]`.
+/// The `[output]` table: `[output.site]`, `[output.starlight]`, `[output.markdown]` and `[output.pesde]`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct OutputConfig {
+    pub site: Option<gloss_emit::SiteConfig>,
     pub starlight: Option<gloss_emit::StarlightConfig>,
     pub markdown: Option<gloss_emit::MarkdownConfig>,
     pub pesde: Option<gloss_emit::PesdeConfig>,
@@ -99,6 +102,11 @@ pub struct OutputConfig {
 impl OutputConfig {
     fn parse(table: &toml::Table) -> anyhow::Result<OutputConfig> {
         let mut output = OutputConfig::default();
+        if let Some(site) = table.get("site") {
+            let config: gloss_emit::SiteConfig =
+                site.clone().try_into().map_err(|error| anyhow::anyhow!("gloss.toml: [output.site]: {error}"))?;
+            output.site = Some(config);
+        }
         if let Some(starlight) = table.get("starlight") {
             let config: gloss_emit::StarlightConfig = starlight
                 .clone()
@@ -120,14 +128,14 @@ impl OutputConfig {
                 .map_err(|error| anyhow::anyhow!("gloss.toml: [output.pesde]: {error}"))?;
             output.pesde = Some(config);
         }
-        let known = ["starlight", "markdown", "pesde"];
+        let known = ["site", "starlight", "markdown", "pesde"];
         for key in table.keys() {
             if known.contains(&key.as_str()) {
                 continue;
             }
             let help = match gloss_check::suggest(key, known) {
                 Some(guess) => format!("did you mean [output.{guess}]?"),
-                None => "gloss writes `starlight`, `markdown` and `pesde`".to_owned(),
+                None => "gloss writes `site`, `starlight`, `markdown` and `pesde`".to_owned(),
             };
             eprintln!("warning: gloss.toml: unknown output [output.{key}] is ignored; {help}");
         }
@@ -374,6 +382,11 @@ impl Config {
                 api.clone().try_into().map_err(|error| anyhow::anyhow!("gloss.toml: [api]: {error}"))?;
             api.folder().map_err(|error| anyhow::anyhow!("gloss.toml: {error}"))?;
             config.api = api;
+        }
+        if let Some(dts) = table.get("dts") {
+            let dts: gloss_dts::DtsConfig =
+                dts.clone().try_into().map_err(|error| anyhow::anyhow!("gloss.toml: [dts]: {error}"))?;
+            config.dts = Some(dts);
         }
         Ok(config)
     }

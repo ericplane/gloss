@@ -61,6 +61,11 @@ pub fn coverage(model: &PackageModel) -> Coverage {
 
 /// Whether an item counts as public API that should be documented.
 fn is_public_symbol(model: &PackageModel, item: &Item) -> bool {
+    is_public_api(model, item) && model.alias_of(&item.id).is_none()
+}
+
+/// Whether an item is public API, counting properties that alias another item, as declarations must.
+pub fn is_public_api(model: &PackageModel, item: &Item) -> bool {
     let public =
         item.declared == Declared::Docs || item.code.as_ref().is_some_and(|code| code.public);
     public
@@ -68,7 +73,6 @@ fn is_public_symbol(model: &PackageModel, item: &Item) -> bool {
         && !is_unexported_type(item)
         && !is_type_field(model, item)
         && !in_hidden_container(model, item)
-        && model.alias_of(&item.id).is_none()
         && !backs_a_class(model, item)
 }
 

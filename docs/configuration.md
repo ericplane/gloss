@@ -107,3 +107,40 @@ Run `gloss probe` to inspect the computed types. Setting `[check] probe` to
   `Store = { T = "typeof($root.Get())" }` binds `T` for members of `Store`.
 - `summaries` under `[probe]` lists members whose docs summarize several real
   signatures. Their types are probed, but the summaries skip comparison.
+
+## TypeScript declarations
+
+List each package's hand-written roblox-ts declarations under `[dts]`. Then
+`gloss check` compares their names and parameters with the Luau API, and
+`gloss dts` writes their doc comments from the Luau docs.
+
+```toml
+[dts]
+docs = "sync"
+
+[[dts.packages]]
+package = "mylib"
+files = ["types/index.d.ts", "types/api.d.ts"]
+names = { Store = "StoreApi" }
+skip = ["Signal:Fire"]
+```
+
+- `package` names the package. Leave it out when the project has one.
+- `files` are the declaration files, relative to the project root.
+- A Luau container maps to the declaration with its name. The package root
+  maps to what `export =` names, and a public path such as `MyLib.new().Store`
+  is followed through the declared types. `names` maps the rest.
+- `skip` leaves Luau names, and declarations such as `StoreApi.Extra`, out of
+  every check.
+- `docs = "sync"` makes each comment match the Luau summary. `"fill"` only
+  adds comments where there are none. A package can set its own `docs`.
+
+`gloss dts` prints the comment changes; `--write` applies them and `--check`
+fails while any are due. It changes only comments and line breaks: a new
+comment goes on its own line, other tags such as `@example` stay, and gloss
+writes `@deprecated` from the Luau docs. When a member that needs a comment
+shares its line with code before it, as in a one-line interface, its object
+type is laid out one member per line, indented like the rest of the file.
+Other declarations with code before them on their line, such as a second
+`type` on one line, are skipped and listed. Members named `__` or tagged
+`@hidden` or `@internal` are TypeScript-only and never reported.

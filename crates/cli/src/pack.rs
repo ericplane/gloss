@@ -131,7 +131,11 @@ pub fn run(args: PackArgs) -> anyhow::Result<u8> {
     };
     let models: Vec<&PackageModel> = built.iter().map(|b| &b.model).chain(rest.iter().map(|b| &b.model)).collect();
     stage.next("Resolving links");
-    let links = if docs == Docs::Summary { hover_links(&project, &models) } else { HoverLinks::plain(&models) };
+    let links = if docs == Docs::Summary {
+        crate::emit::hover_links(&project, &models, "links in summary lines")
+    } else {
+        HoverLinks::plain(&models)
+    };
     // The type each field is in, by file and line, for the links in field summaries.
     let mut fields_at: BTreeMap<(&str, u32), (&str, &str)> = BTreeMap::new();
     for model in &models {
@@ -315,20 +319,6 @@ pub fn run(args: PackArgs) -> anyhow::Result<u8> {
     }
     eprintln!("wrote {} to {}", plural(written.len(), "file"), out.display());
     Ok(0)
-}
-
-/// Summary-line links go to the [output.starlight] site when it can be built, else are plain text.
-fn hover_links<'m>(project: &Project, models: &[&'m PackageModel]) -> HoverLinks<'m> {
-    let Some(config) = project.config.output.starlight.as_ref().filter(|config| config.site.is_some()) else {
-        return HoverLinks::plain(models);
-    };
-    let links = crate::emit::read_sources(project, Some(config), false)
-        .map_err(|error| format!("{error:#}"))
-        .and_then(|sources| HoverLinks::new(config, models, &sources));
-    links.unwrap_or_else(|error| {
-        eprintln!("warning: links in summary lines are plain text: the site in [output.starlight] can't be built: {error}");
-        HoverLinks::plain(models)
-    })
 }
 
 /// The folders to copy: each selected package's source folder, once, and none inside another.

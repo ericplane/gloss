@@ -17,6 +17,21 @@ use crate::{LinkFact, LinkTarget, OutFile, Output, PageFact, Sources, llms};
 /// The line in a page source that becomes the overview rows of the API pages.
 pub const API_PAGES_MARKER: &str = "<!-- gloss:api-pages -->";
 
+/// The word in a code fence's info string that marks an API signature for the built-in site.
+pub(crate) const SIGNATURE_MARK: &str = "gloss-signature";
+
+/// The folder of the built-in site that holds the repository's media files its pages show.
+pub(crate) const MEDIA_FOLDER: &str = "_gloss/files";
+
+/// Whether a file is an image, video, sound or PDF, which the built-in site copies.
+pub(crate) fn is_media(path: &str) -> bool {
+    let Some((_, extension)) = path.rsplit_once('.') else { return false };
+    matches!(
+        extension.to_ascii_lowercase().as_str(),
+        "png" | "jpg" | "jpeg" | "gif" | "svg" | "webp" | "avif" | "ico" | "bmp" | "mp4" | "webm" | "mov" | "mp3" | "ogg" | "wav" | "pdf"
+    )
+}
+
 /// How pages are written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Style {
@@ -26,6 +41,9 @@ pub(crate) enum Style {
     Github,
     /// The pesde registry: as GitHub, with `luau` signatures and converted admonitions.
     Pesde,
+    /// The built-in site: as Starlight, with signature blocks marked for type links and
+    /// deprecation notes as asides.
+    Html,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -329,7 +347,7 @@ impl<'m> Builder<'m> {
             }
             let body = lines.join("\n");
             let body = match self.style {
-                Style::Starlight => convert::admonitions(&body, &self.details),
+                Style::Starlight | Style::Html => convert::admonitions(&body, &self.details),
                 Style::Github => body,
                 Style::Pesde => convert::github_admonitions(&body),
             };
@@ -341,7 +359,7 @@ impl<'m> Builder<'m> {
     /// Gives every heading its anchor and records where each item is.
     pub fn anchor(&mut self) {
         let style = match self.style {
-            Style::Starlight => AnchorStyle::Starlight,
+            Style::Starlight | Style::Html => AnchorStyle::Starlight,
             Style::Github | Style::Pesde => AnchorStyle::Github,
         };
         for index in 0..self.pages.len() {
@@ -558,6 +576,11 @@ impl<'m> Builder<'m> {
             }
             let route = absolute.trim_end_matches('/');
             if self.routes.contains(route) || absolute.is_empty() {
+                if self.style == Style::Html {
+                    let mut href = text::relative(route, &page.location);
+                    href.push('/');
+                    return Resolution { href: Some(with_tail(href, query, fragment)), target: None };
+                }
                 return Resolution::keep();
             }
             return Resolution { href: None, target: Some(LinkTarget::Missing { path: path.to_owned() }) };
@@ -584,7 +607,7 @@ impl<'m> Builder<'m> {
             let bare = bare.strip_suffix(".md").unwrap_or(bare);
             if self.routes.contains(bare) {
                 let href = match self.style {
-                    Style::Starlight => {
+                    Style::Starlight | Style::Html => {
                         let mut href = text::relative(bare, &page.location);
                         href.push('/');
                         href
@@ -602,6 +625,11 @@ impl<'m> Builder<'m> {
             } else {
                 Some(LinkTarget::File { path: file.clone() })
             };
+            // The built-in site copies images and other media it links to.
+            if self.style == Style::Html && is_media(&file) {
+                let href = text::relative(&format!("{MEDIA_FOLDER}/{file}"), &page.location);
+                return Resolution { href: Some(with_tail(href, query, fragment)), target };
+            }
             if !in_guides && let Some(url) = &self.source_url {
                 return Resolution { href: Some(with_tail(format!("{url}{file}"), query, fragment)), target };
             }
@@ -631,7 +659,7 @@ impl<'m> Builder<'m> {
         }
         let href = if from == target && query.is_empty() {
             match (self.style, &anchor) {
-                (Style::Github | Style::Pesde, Some(anchor)) => format!("#{anchor}"),
+                (Style::Github | Style::Pesde | Style::Html, Some(anchor)) => format!("#{anchor}"),
                 _ => self.href(from, target, query, anchor.as_deref()),
             }
         } else {
@@ -659,7 +687,9 @@ impl<'m> Builder<'m> {
         let from_page = &self.pages[from];
         let to_page = &self.pages[to];
         let base = match self.style {
-            Style::Starlight => {
+            // A link to an anchor on the same page is the anchor alone.
+            Style::Html if from == to && query.is_empty() && anchor.is_some() => String::new(),
+            Style::Starlight | Style::Html => {
                 let mut href = text::relative(&to_page.location, &from_page.location);
                 if !href.ends_with('/') {
                     href.push('/');
@@ -674,7 +704,7 @@ impl<'m> Builder<'m> {
 
     /// A relative destination that names no page, made relative to the page's route.
     fn unresolved_href(&self, from: usize, path: &str, query: &str, fragment: Option<&str>) -> Option<String> {
-        if self.style != Style::Starlight {
+        if !matches!(self.style, Style::Starlight | Style::Html) {
             return None;
         }
         let page = &self.pages[from];
@@ -868,7 +898,7 @@ impl<'m> ApiWriter<'_, 'm> {
     fn item_heading(&mut self, level: usize, label: &str, anchor: &str, id: &str) {
         let hashes = "#".repeat(level);
         let line = match self.style {
-            Style::Starlight => format!("{hashes} {label} {{#{anchor}}}"),
+            Style::Starlight | Style::Html => format!("{hashes} {label} {{#{anchor}}}"),
             Style::Github | Style::Pesde => format!("{hashes} {label}"),
         };
         self.items.push((self.lines.len(), self.package, id.to_owned()));
@@ -941,7 +971,7 @@ impl<'m> ApiWriter<'_, 'm> {
         let badges = api::badges(member.item);
         if !badges.is_empty() {
             let line = match self.style {
-                Style::Starlight => {
+                Style::Starlight | Style::Html => {
                     let pills: Vec<String> =
                         badges.iter().map(|badge| format!(r#"<span class="badge badge--{badge}">{badge}</span>"#)).collect();
                     format!(r#"<div class="badges">{}</div>"#, pills.join(" "))
@@ -954,21 +984,36 @@ impl<'m> ApiWriter<'_, 'm> {
             self.blank();
         }
         let signature = plan.signature(container, member);
-        self.signature_block(&signature);
         let head = format!("{}{}{}", container.name, member.sep, member.path);
-        let refs = plan.type_refs(&signature, &head, &container.name);
-        self.type_links(&refs);
+        if self.style == Style::Html {
+            self.marked_signature(&signature, &head, &container.name);
+        } else {
+            self.signature_block(&signature);
+            let refs = plan.type_refs(&signature, &head, &container.name);
+            self.type_links(&refs);
+        }
         if let Some(deprecated) = &member.item.attrs.deprecated {
             let mut note = "Deprecated".to_owned();
             if let Some(version) = &deprecated.version {
                 note.push_str(&format!(" since {version}"));
             }
-            match deprecated.desc.as_deref().map(str::trim).filter(|desc| !desc.is_empty()) {
-                Some(desc) => note = format!("**{note}.** {}", self.prose(desc)),
-                None => note = format!("**{note}.**"),
+            let desc = deprecated.desc.as_deref().map(str::trim).filter(|desc| !desc.is_empty());
+            if self.style == Style::Html {
+                self.push(format!(":::caution[{note}]"));
+                if let Some(desc) = desc {
+                    let desc = self.prose(desc);
+                    self.push_text(&desc);
+                }
+                self.push(":::");
+                self.blank();
+            } else {
+                match desc {
+                    Some(desc) => note = format!("**{note}.** {}", self.prose(desc)),
+                    None => note = format!("**{note}.**"),
+                }
+                self.push_text(&note);
+                self.blank();
             }
-            self.push_text(&note);
-            self.blank();
         }
         // A property holding a container with no docs of its own shows the container's.
         if let Some(text) = prose_of(plan.model.docs_of(member.item)) {
@@ -976,6 +1021,15 @@ impl<'m> ApiWriter<'_, 'm> {
             self.push_text(&text);
             self.blank();
         }
+    }
+
+    /// A signature block for the built-in site, which links the type names in it: `head` is
+    /// the text before the types, and types named `own` are the page's own.
+    fn marked_signature(&mut self, signature: &str, head: &str, own: &str) {
+        self.push(format!("```luau {SIGNATURE_MARK} head=\"{head}\" own=\"{own}\""));
+        self.push(signature);
+        self.push("```");
+        self.blank();
     }
 
     fn signature_block(&mut self, signature: &str) {
@@ -994,7 +1048,7 @@ impl<'m> ApiWriter<'_, 'm> {
                 self.push(signature);
                 self.push("```");
             }
-            Style::Pesde => {
+            Style::Pesde | Style::Html => {
                 self.push("```luau");
                 self.push(signature);
                 self.push("```");
@@ -1061,9 +1115,14 @@ impl<'m> ApiWriter<'_, 'm> {
             }
             self.blank();
         } else if let Some(declaration) = plan.type_declaration(item) {
-            self.signature_block(&declaration);
-            let refs = plan.type_refs(&declaration, &format!("type {}", plan.type_title(item)), &item.name);
-            self.type_links(&refs);
+            let head = format!("type {}", plan.type_title(item));
+            if self.style == Style::Html {
+                self.marked_signature(&declaration, &head, &item.name);
+            } else {
+                self.signature_block(&declaration);
+                let refs = plan.type_refs(&declaration, &head, &item.name);
+                self.type_links(&refs);
+            }
         }
         if let Some(text) = prose_of(item) {
             let text = self.prose(text);
@@ -1076,7 +1135,7 @@ impl<'m> ApiWriter<'_, 'm> {
     fn prose(&mut self, text: &str) -> String {
         let text = text::normalize_newlines(text);
         let text = match self.style {
-            Style::Starlight => convert::admonitions(&text, self.details),
+            Style::Starlight | Style::Html => convert::admonitions(&text, self.details),
             Style::Github | Style::Pesde => convert::github_admonitions(&text),
         };
         let mut fences = Fences::default();
@@ -1237,8 +1296,18 @@ pub(crate) fn site<'m>(
     models: &[&'m PackageModel],
     sources: &Sources,
 ) -> Result<Builder<'m>, String> {
+    site_styled(Style::Starlight, config, models, sources)
+}
+
+/// [`site`] in another style that uses Starlight's routes and anchors.
+pub(crate) fn site_styled<'m>(
+    style: Style,
+    config: &StarlightConfig,
+    models: &[&'m PackageModel],
+    sources: &Sources,
+) -> Result<Builder<'m>, String> {
     let selected = select(models, &config.packages)?;
-    let mut builder = Builder::new(Style::Starlight, &selected, &config.api);
+    let mut builder = Builder::new(style, &selected, &config.api);
     builder.guides = sources.guides.clone();
     builder.source_url = config.source_url.clone();
     builder.routes = config.routes.iter().map(|route| route.trim_matches('/').to_owned()).collect();

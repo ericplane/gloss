@@ -10,8 +10,9 @@ write the longer docs in Markdown.
   which tags disagree with the code and which links lead nowhere.
 - **Check guide examples.** Catch a guide that calls a missing member, or use
   luau-lsp to type-check its Luau code blocks.
-- **Publish where readers are.** Generate API pages for Astro Starlight,
-  GitHub Markdown or the pesde registry.
+- **Publish where readers are.** Build a complete docs website with no other
+  tools, or API pages for Astro Starlight, GitHub Markdown or the pesde
+  registry.
 - **Review API changes.** Commit a snapshot of public names and signatures to
   see what changed in a pull request.
 
@@ -41,15 +42,13 @@ gloss check
 ```
 
 `gloss init` lists the packages it finds in your manifests. If it finds none,
-set `entry` under `[package]` to the module your users require. To write the
-API as Markdown pages, add an output and run `gloss emit`:
+set `entry` under `[package]` to the module your users require. It also sets up
+a docs website: `gloss serve --open` previews it as you edit, and `gloss emit`
+writes it to `site/` for any static host, such as GitHub Pages.
 
-```toml
-[output.markdown]
-dir = "reference"
-```
-
-In CI, `gloss emit --check` fails while the pages are out of date.
+To put API pages in an Astro Starlight site, GitHub Markdown or the pesde
+registry instead, see [site output](docs/output.md). In CI, `gloss emit --check`
+fails while committed pages are out of date.
 
 ## Commands
 
@@ -57,10 +56,12 @@ In CI, `gloss emit --check` fails while the pages are out of date.
 gloss init                 # Create a starter gloss.toml.
 gloss check                # Report missing docs, mismatched tags and bad links.
 gloss emit                 # Write pages for the configured outputs.
+gloss serve --open         # Preview the site and reload it as you edit.
 gloss build                # Print the docs model as JSON.
 gloss probe                # Ask luau-lsp for the types of API members.
 gloss api                  # Compare public signatures with the saved snapshot.
 gloss pack --out dist/pack # Write a publishable source copy with short docs.
+gloss dts                  # Write roblox-ts doc comments from the Luau docs.
 gloss slim                 # Preview removal of tags that repeat the code.
 gloss fix                  # Preview fixes for findings from check.
 gloss sync                 # Update signature blocks and add missing entries.
@@ -68,20 +69,22 @@ gloss eject Server         # Move a class's long docs into Markdown.
 gloss inline Server        # Move its Markdown entries back into source.
 ```
 
-`slim`, `fix`, `sync`, `eject`, `inline` and `api` show a diff by default.
-Add `--write` to apply it.
+`slim`, `fix`, `sync`, `eject`, `inline`, `api` and `dts` show a diff by
+default. Add `--write` to apply it.
 
 ## Coming from Moonwave
 
 Keep your `--[=[ ]=]` blocks and `---` comments. Run `gloss check` to find
 undocumented exports, then `gloss slim` to see which tags the code already
-supplies. To use a Starlight site, point `[output.starlight]` at its content
-directory and run `gloss emit` before the site build.
+supplies. `gloss init` turns `moonwave.toml` into an `[output.site]` table, so
+`gloss emit` builds a site with your home page, guides and API pages. To use a
+Starlight site instead, point `[output.starlight]` at its content directory
+and run `gloss emit` before the site build.
 
 ## Reference
 
 - [Checks and default levels](docs/checks.md)
-- [Project settings, guide examples and type probes](docs/configuration.md)
+- [Project settings, guide examples, type probes and TypeScript declarations](docs/configuration.md)
 - [Site output and publishing](docs/output.md)
 - [Writing docs-folder entries](docs/entries.md)
 

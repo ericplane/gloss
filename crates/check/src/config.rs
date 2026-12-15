@@ -848,8 +848,9 @@ mod tests {
              `param-mismatch`, `return-mismatch`, `redundant-tag`, `stale-signature`, `orphan-doc`, \
              `duplicate-doc`, `conflict`, `broken-link`, `unknown-member`, `example`, `untyped-export`, \
              `parse-error`, `doc-syntax`, `field-line`, `probe-mismatch`, `probe-imprecise`, \
-             `probe-param-name` and `probe-missing`; the settings are `coverage`, `baseline`, \
-             `ignore`, `deny_warnings` and `probe`"
+             `probe-param-name`, `probe-missing`, `dts-missing`, `dts-unknown`, `dts-param-name` \
+             and `dts-docs`; the settings are `coverage`, `baseline`, `ignore`, `deny_warnings` \
+             and `probe`"
         );
     }
 

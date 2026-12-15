@@ -24,6 +24,7 @@ gloss-probe.workspace = true
 gloss-emit.workspace = true
 gloss-pack.workspace = true
 gloss-api.workspace = true
+gloss-dts.workspace = true
 clap.workspace = true
 anyhow.workspace = true
 serde_json.workspace = true

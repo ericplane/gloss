@@ -10,7 +10,7 @@ use anyhow::{Context, bail};
 use clap::Args;
 use gloss_check::Diagnostic;
 use gloss_check::rules::{SiteLink, SitePage, SiteTarget, site_links};
-use gloss_emit::{LinkTarget, MarkdownConfig, Output, PesdeConfig, Sources, StarlightConfig};
+use gloss_emit::{HoverLinks, LinkTarget, MarkdownConfig, Output, PesdeConfig, SiteConfig, SiteFiles, Sources, StarlightConfig};
 use gloss_model::PackageModel;
 use gloss_resolve::{Package, SourceKind};
 
@@ -30,25 +30,25 @@ pub struct EmitArgs {
 pub fn run(args: EmitArgs) -> anyhow::Result<u8> {
     let project = Project::open(&args.target)?;
     let output = project.config.output.clone();
-    if output.starlight.is_none() && output.markdown.is_none() && output.pesde.is_none() {
+    if output.site.is_none() && output.starlight.is_none() && output.markdown.is_none() && output.pesde.is_none() {
         bail!(
-            "nothing to emit: gloss.toml has no [output.starlight], [output.markdown] or [output.pesde]\n  \
-             help: add `[output.starlight]` with `dir` set to the site's content folder"
+            "nothing to emit: gloss.toml has no [output.site], [output.starlight], [output.markdown] or [output.pesde]\n  \
+             help: add `[output.site]` with `dir = \"site\"` for a complete docs site"
         );
     }
     let built = project.build_models();
     let models: Vec<&PackageModel> = built.iter().map(|built| &built.model).collect();
     let stage = crate::progress::stage("Reading guides");
     let sources = read_sources(&project, output.starlight.as_ref(), true)?;
+    let site = output.site.as_ref().map(|config| site_input(&project, config, &sources, true)).transpose()?;
     stage.next("Building pages");
-    let plan = plan(
-        &project,
-        &models,
-        &sources,
-        output.starlight.as_ref(),
-        output.markdown.as_ref(),
-        output.pesde.as_ref(),
-    )?;
+    let targets = Targets {
+        site: site.as_ref(),
+        starlight: output.starlight.as_ref(),
+        markdown: output.markdown.as_ref(),
+        pesde: output.pesde.as_ref(),
+    };
+    let plan = plan(&project, &models, &sources, &targets)?;
     stage.next("Comparing files");
     let changes = plan.changes(&project.root)?;
     if args.check {
@@ -64,26 +64,88 @@ pub fn run(args: EmitArgs) -> anyhow::Result<u8> {
         return Ok(1);
     }
     stage.next("Writing files");
-    for change in &changes {
-        change.apply(&project.root)?;
-    }
-    for dir in &plan.owned {
-        remove_empty_dirs(&project.root.join(dir));
-    }
-    for record in &plan.records {
-        record.save()?;
-        for change in &changes {
-            if let Change::Delete(path) = change {
-                remove_empty_parents(path, &record.dir);
-            }
-        }
-    }
+    plan.apply(&project.root, &changes)?;
     drop(stage);
     let written = changes.iter().filter(|change| !matches!(change, Change::Delete(_))).count();
     let deleted = changes.len() - written;
     let total = plan.files.len() + plan.copies.len();
     eprintln!("wrote {written} of {total} files, {} unchanged; deleted {deleted}", total - written);
     Ok(0)
+}
+
+/// Builds and writes only the `[output.site]` target, as `gloss emit` would; returns the site folder.
+pub(crate) fn emit_site(project: &Project) -> anyhow::Result<PathBuf> {
+    let Some(config) = &project.config.output.site else {
+        bail!("gloss.toml has no [output.site]\n  help: add `[output.site]` with `dir = \"site\"`")
+    };
+    let built = project.build_models();
+    let models: Vec<&PackageModel> = built.iter().map(|built| &built.model).collect();
+    let sources = read_sources(project, None, false)?;
+    let site = site_input(project, config, &sources, true)?;
+    let targets = Targets { site: Some(&site), ..Targets::default() };
+    let plan = plan(project, &models, &sources, &targets)?;
+    let changes = plan.changes(&project.root)?;
+    plan.apply(&project.root, &changes)?;
+    Ok(project.root.join(&config.dir))
+}
+
+/// The outputs to plan.
+#[derive(Default)]
+struct Targets<'a> {
+    site: Option<&'a SiteInput<'a>>,
+    starlight: Option<&'a StarlightConfig>,
+    markdown: Option<&'a MarkdownConfig>,
+    pesde: Option<&'a PesdeConfig>,
+}
+
+/// `[output.site]` with what it reads beyond the other targets.
+struct SiteInput<'a> {
+    config: &'a SiteConfig,
+    /// The guides plus the site's own page sources and the README.
+    sources: Sources,
+    files: SiteFiles,
+}
+
+/// Reads what the site needs on top of `base`: its page sources, the README for the home
+/// page, its `css` and `head` files, and page dates when `last-updated` is on.
+fn site_input<'a>(project: &Project, config: &'a SiteConfig, base: &Sources, dates: bool) -> anyhow::Result<SiteInput<'a>> {
+    let mut sources = base.clone();
+    for page in config.pages.values() {
+        let source = page.source().replace('\\', "/");
+        if sources.texts.contains_key(&source) {
+            continue;
+        }
+        let path = if Path::new(&source).is_absolute() { PathBuf::from(&source) } else { project.root.join(&source) };
+        let text =
+            std::fs::read_to_string(&path).with_context(|| format!("[output.site] pages: reading {}", path.display()))?;
+        sources.texts.insert(source, text);
+    }
+    let names: BTreeSet<String> = std::fs::read_dir(&project.root)
+        .map(|entries| entries.flatten().map(|entry| entry.file_name().to_string_lossy().into_owned()).collect())
+        .unwrap_or_default();
+    if let Some(readme) = gloss_emit::READMES.iter().find(|name| names.contains(**name))
+        && !sources.texts.contains_key(*readme)
+    {
+        let path = project.root.join(readme);
+        let text = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+        sources.texts.insert((*readme).to_owned(), text);
+    }
+    if dates && config.last_updated {
+        let wanted: BTreeSet<String> = sources.texts.keys().cloned().chain(api_sources(project)).collect();
+        if wanted.iter().any(|path| !sources.dates.contains_key(path)) {
+            let _stage = crate::progress::stage("Reading page dates from git");
+            sources.dates = git_dates(&project.root, wanted);
+        }
+    }
+    let read = |path: &str, key: &str| {
+        let full = project.root.join(path.replace('\\', "/"));
+        std::fs::read_to_string(&full).with_context(|| format!("[output.site] {key}: reading {}", full.display()))
+    };
+    let files = SiteFiles {
+        css: config.css.iter().map(|path| read(path, "css")).collect::<anyhow::Result<_>>()?,
+        head: config.head.as_deref().map(|path| read(path, "head")).transpose()?,
+    };
+    Ok(SiteInput { config, sources, files })
 }
 
 /// What `gloss emit` would write.
@@ -256,6 +318,25 @@ impl Plan {
         Ok(changes)
     }
 
+    /// Makes `changes`, then deletes the folders they emptied and saves the copy records.
+    fn apply(&self, root: &Path, changes: &[Change]) -> anyhow::Result<()> {
+        for change in changes {
+            change.apply(root)?;
+        }
+        for dir in &self.owned {
+            remove_empty_dirs(&root.join(dir));
+        }
+        for record in &self.records {
+            record.save()?;
+            for change in changes {
+                if let Change::Delete(path) = change {
+                    remove_empty_parents(path, &record.dir);
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn add(&mut self, output: Output, owned: Option<&str>) -> anyhow::Result<()> {
         for file in output.files {
             if self.files.contains_key(&file.path) {
@@ -270,21 +351,31 @@ impl Plan {
     }
 }
 
-fn plan(
-    project: &Project,
-    models: &[&PackageModel],
-    sources: &Sources,
-    starlight: Option<&StarlightConfig>,
-    markdown: Option<&MarkdownConfig>,
-    pesde: Option<&PesdeConfig>,
-) -> anyhow::Result<Plan> {
+fn plan(project: &Project, models: &[&PackageModel], sources: &Sources, targets: &Targets) -> anyhow::Result<Plan> {
+    let Targets { site, starlight, markdown, pesde } = *targets;
     let mut plan = Plan::default();
+    if let Some(site) = site {
+        let config = site.config;
+        refuse_unparsed(models, &config.packages)?;
+        let output = gloss_emit::site(config, models, &site.sources, &site.files).map_err(anyhow::Error::msg)?;
+        plan.add(output.output, config.clean.then_some(config.dir.as_str()))?;
+        for (destination, source) in &output.copies {
+            inside(&project.root, source, "[output.site] file")?;
+            let from = project.root.join(source);
+            if from.is_file() {
+                plan.copies.insert(project.root.join(destination), from);
+            }
+        }
+        for (destination, source) in &config.copy {
+            copy_folder(project, "[output.site]", destination, source, &mut plan)?;
+        }
+    }
     if let Some(config) = starlight {
         refuse_unparsed(models, &config.packages)?;
         let output = gloss_emit::starlight(config, models, sources).map_err(anyhow::Error::msg)?;
         plan.add(output, config.clean.then_some(config.dir.as_str()))?;
         for (destination, source) in &config.copy {
-            copy_folder(project, destination, source, &mut plan)?;
+            copy_folder(project, "[output.starlight]", destination, source, &mut plan)?;
         }
     }
     if let Some(config) = markdown {
@@ -300,13 +391,13 @@ fn plan(
     for path in plan.files.keys() {
         inside(&project.root, path, "output file")?;
     }
-    refuse_overlaps(project, &plan, starlight)?;
+    refuse_overlaps(project, &plan, targets)?;
     Ok(plan)
 }
 
 /// Refuses outputs that would overwrite or delete what gloss reads: no file may go into the
 /// docs or guides folder, and a `clean` folder must not hold any input.
-fn refuse_overlaps(project: &Project, plan: &Plan, starlight: Option<&StarlightConfig>) -> anyhow::Result<()> {
+fn refuse_overlaps(project: &Project, plan: &Plan, targets: &Targets) -> anyhow::Result<()> {
     let root = &project.root;
     let docs = relative(root, &project.config.docs.api);
     let guides = project.config.docs.guides.as_deref().and_then(|guides| relative(root, guides));
@@ -332,9 +423,16 @@ fn refuse_overlaps(project: &Project, plan: &Plan, starlight: Option<&StarlightC
     let mut inputs: Vec<(String, &str)> = Vec::new();
     inputs.extend(docs.map(|docs| (docs, "the docs folder")));
     inputs.extend(guides.map(|guides| (guides, "the guides folder")));
-    if let Some(config) = starlight {
+    if let Some(config) = targets.starlight {
         inputs.extend(config.pages.values().filter_map(|page| relative(root, page.source())).map(|path| (path, "page source")));
         inputs.extend(config.copy.values().filter_map(|source| relative(root, source)).map(|path| (path, "copy source")));
+    }
+    if let Some(site) = targets.site {
+        let config = site.config;
+        inputs.extend(site.sources.texts.keys().filter_map(|path| relative(root, path)).map(|path| (path, "page source")));
+        inputs.extend(config.copy.values().filter_map(|source| relative(root, source)).map(|path| (path, "copy source")));
+        let files = config.css.iter().chain(&config.head).chain(&config.logo).chain(&config.favicon);
+        inputs.extend(files.filter(|path| !path.contains("://")).filter_map(|path| relative(root, path)).map(|path| (path, "site file")));
     }
     inputs.extend(api_sources(project).iter().filter_map(|path| relative(root, path)).map(|path| (path, "source file")));
     for owned in &plan.owned {
@@ -392,11 +490,11 @@ fn refuse_unparsed(models: &[&PackageModel], packages: &[String]) -> anyhow::Res
 }
 
 /// Plans a copy of every file below `source` to `destination`, with its [`COPY_RECORD`].
-fn copy_folder(project: &Project, destination: &str, source: &str, plan: &mut Plan) -> anyhow::Result<()> {
+fn copy_folder(project: &Project, table: &str, destination: &str, source: &str, plan: &mut Plan) -> anyhow::Result<()> {
     inside(&project.root, destination, "copy destination")?;
     let from = project.root.join(source.replace('\\', "/"));
     if !from.is_dir() {
-        bail!("[output.starlight] copy: {source} is not a folder");
+        bail!("{table} copy: {source} is not a folder");
     }
     let to = project.root.join(destination);
     let mut record = CopyRecord { dir: to.clone(), source: source.replace('\\', "/"), files: BTreeMap::new() };
@@ -428,6 +526,35 @@ fn inside(root: &Path, path: &str, what: &str) -> anyhow::Result<()> {
 }
 
 /// The guides and every configured page source, by the path the config names them with.
+/// The pages hover links point at: [output.starlight]'s when it has a `site`, else [output.site]'s.
+fn linked_site(project: &Project) -> Option<StarlightConfig> {
+    let output = &project.config.output;
+    if let Some(config) = output.starlight.as_ref().filter(|config| config.site.is_some()) {
+        return Some(config.clone());
+    }
+    output.site.as_ref().filter(|config| config.site.is_some()).map(SiteConfig::pages_config)
+}
+
+/// Whether hover links go to a docs site, which needs every package's model.
+pub(crate) fn links_to_site(project: &Project) -> bool {
+    linked_site(project).is_some()
+}
+
+/// Links in hover text, as `gloss pack` and `gloss dts` write it: URLs on the docs site when
+/// [output.starlight] or [output.site] has a `site`, else plain text.
+pub(crate) fn hover_links<'m>(project: &Project, models: &[&'m PackageModel], what: &str) -> HoverLinks<'m> {
+    let Some(config) = linked_site(project) else {
+        return HoverLinks::plain(models);
+    };
+    let links = read_sources(project, Some(&config), false)
+        .map_err(|error| format!("{error:#}"))
+        .and_then(|sources| HoverLinks::new(&config, models, &sources));
+    links.unwrap_or_else(|error| {
+        eprintln!("warning: {what} are plain text: the docs site can't be built: {error}");
+        HoverLinks::plain(models)
+    })
+}
+
 pub(crate) fn read_sources(project: &Project, starlight: Option<&StarlightConfig>, dates: bool) -> anyhow::Result<Sources> {
     let mut sources = Sources { guides: project.config.docs.guides.clone(), ..Sources::default() };
     for package in &project.packages {
@@ -593,9 +720,11 @@ fn normalize(path: &Path) -> PathBuf {
 }
 
 /// `broken-link` findings for the guides, page sources and API docs, resolved against the site
-/// `gloss emit` would write. Empty when there is no [output.starlight] and no guides.
+/// `gloss emit` would write. Empty when there is no [output.starlight] or [output.site] and no
+/// guides.
 pub fn guide_links(project: &Project, built: &[Built]) -> Vec<Diagnostic> {
-    let configured = project.config.output.starlight.clone();
+    let output = &project.config.output;
+    let configured = output.starlight.clone().or_else(|| output.site.as_ref().map(SiteConfig::pages_config));
     if configured.is_none() && project.config.docs.guides.is_none() {
         return Vec::new();
     }

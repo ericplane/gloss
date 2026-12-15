@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 publish = false
 license = "Apache-2.0"
@@ -23,6 +23,8 @@ gloss-probe = { path = "crates/probe" }
 gloss-emit = { path = "crates/emit" }
 gloss-pack = { path = "crates/pack" }
 gloss-api = { path = "crates/api" }
+gloss-highlight = { path = "crates/highlight" }
+gloss-dts = { path = "crates/dts" }
 
 full_moon = { version = "3.1", features = ["luau"] }
 serde = { version = "1", features = ["derive"] }
@@ -33,3 +35,9 @@ clap = { version = "4", features = ["derive"] }
 anyhow = "1"
 strsim = "0.11"
 globset = "0.4"
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+# The TypeScript parser behind `gloss dts`.
+oxc_parser = { version = "0.163", default-features = false }
+oxc_ast = "0.163"
+oxc_allocator = "0.163"
+oxc_span = "0.163"

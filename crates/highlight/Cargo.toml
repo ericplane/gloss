@@ -1,0 +1,11 @@
+[package]
+name = "gloss-highlight"
+description = "Code highlighting for the site: Luau through full_moon's tokenizer, and simple lexers for the other languages"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+full_moon.workspace = true

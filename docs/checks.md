@@ -24,9 +24,14 @@ are hidden. Warnings are reported. Denied findings fail the check.
 | `probe-imprecise` | allow | Docs loosen a type or refine an open type. |
 | `probe-param-name` | warn | A parameter name differs at the same position. |
 | `probe-missing` | warn | The computed type lacks a documented member. |
+| `dts-missing` | warn | A public Luau member, type or field has no TypeScript declaration. |
+| `dts-unknown` | warn | A TypeScript declaration has a member or field that Luau lacks. |
+| `dts-param-name` | warn | A TypeScript parameter is named differently, unless TypeScript reserves the Luau name, such as `default`. |
+| `dts-docs` | warn | A TypeScript doc comment differs from the Luau docs. |
 
-The `probe-` rules run when probes are enabled. See [configuration] for
-coverage thresholds, baselines, guide example modes and probe setup.
+The `probe-` rules run when probes are enabled, and the `dts-` rules when
+gloss.toml has a `[dts]` table. See [configuration] for coverage thresholds,
+baselines, guide example modes, probe setup and declaration files.
 
 Where the code types a member `any`, or `string` for a set of string literals,
 to stay under the type solver's limits, write the real type in the docs. gloss

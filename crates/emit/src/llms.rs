@@ -105,7 +105,7 @@ fn entry(name: &str, url: &str, note: &str) -> String {
 }
 
 /// The first sentence of a summary as plain text: link syntax dropped, whitespace joined.
-fn plain(text: &str) -> String {
+pub(crate) fn plain(text: &str) -> String {
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     let mut out = String::with_capacity(flat.len());
     let mut copied = 0;

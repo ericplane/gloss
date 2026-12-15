@@ -1,4 +1,5 @@
-//! Site output: Starlight, Markdown and pesde pages, sidebar and `llms.txt` from the docs model.
+//! Site output: a static HTML site, Starlight, Markdown and pesde pages, sidebar and `llms.txt`
+//! from the docs model.
 //!
 //! Every target is a pure function of its inputs: the same input gives the same bytes.
 
@@ -6,6 +7,7 @@ mod api;
 pub mod config;
 mod convert;
 mod hover;
+mod html;
 mod llms;
 mod md;
 mod pesde;
@@ -17,8 +19,12 @@ use std::collections::BTreeMap;
 
 /// What each API page shows; `gloss api` lists the same items.
 pub use api::{Member, Plan};
-pub use config::{MarkdownConfig, OrderEntry, PageOptions, PageSource, PesdeConfig, Section, StarlightConfig};
+pub use config::{
+    Feature, HomeConfig, MarkdownConfig, NavLink, OrderEntry, PageOptions, PageSource, PesdeConfig, Section, SidebarGroup,
+    SidebarItem, SiteConfig, StarlightConfig,
+};
 pub use hover::HoverLinks;
+pub use html::{READMES, SiteFiles, SiteOutput, site};
 pub use pesde::pesde;
 pub use plain::markdown;
 pub use site::{select, starlight};

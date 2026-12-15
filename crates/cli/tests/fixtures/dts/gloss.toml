@@ -1,0 +1,2 @@
+[[dts.packages]]
+files = ["types/index.d.ts"]

@@ -353,6 +353,11 @@ fn member_path(container: &Item, item: &Item) -> String {
 
 /// The identifiers in type text outside strings, except parameter and field names.
 fn words(text: &str) -> Vec<&str> {
+    word_ranges(text).into_iter().map(|range| &text[range]).collect()
+}
+
+/// The byte ranges of [`words`].
+pub(crate) fn word_ranges(text: &str) -> Vec<std::ops::Range<usize>> {
     let mut out = Vec::new();
     let bytes = text.as_bytes();
     let mut i = 0;
@@ -373,7 +378,7 @@ fn words(text: &str) -> Vec<&str> {
             }
             let rest = text[i..].trim_start();
             if !(rest.starts_with(':') && !rest.starts_with("::")) {
-                out.push(&text[start..i]);
+                out.push(start..i);
             }
             continue;
         }

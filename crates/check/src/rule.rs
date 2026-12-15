@@ -50,6 +50,14 @@ pub enum Rule {
     ProbeParamName,
     /// `probe-missing`: a documented member is not on the type the type checker computes.
     ProbeMissing,
+    /// `dts-missing`: a public Luau member, type or field has no TypeScript declaration.
+    DtsMissing,
+    /// `dts-unknown`: a TypeScript declaration has a member or field that Luau lacks.
+    DtsUnknown,
+    /// `dts-param-name`: a TypeScript parameter is named differently from the Luau one.
+    DtsParamName,
+    /// `dts-docs`: a TypeScript doc comment differs from the Luau docs.
+    DtsDocs,
 }
 
 /// A rule's entry in the registry.
@@ -79,7 +87,7 @@ const fn info(
     }
 }
 
-const TABLE: [RuleInfo; 19] = [
+const TABLE: [RuleInfo; 23] = [
     info(
         Rule::MissingDocs,
         "missing-docs",
@@ -194,14 +202,33 @@ const TABLE: [RuleInfo; 19] = [
         Level::Warn,
         "documented member is not on the computed type",
     ),
+    info(
+        Rule::DtsMissing,
+        "dts-missing",
+        Level::Warn,
+        "public Luau member, type or field has no TypeScript declaration",
+    ),
+    info(
+        Rule::DtsUnknown,
+        "dts-unknown",
+        Level::Warn,
+        "declared TypeScript member or field that Luau lacks",
+    ),
+    info(
+        Rule::DtsParamName,
+        "dts-param-name",
+        Level::Warn,
+        "parameter named differently in TypeScript than in Luau",
+    ),
+    info(Rule::DtsDocs, "dts-docs", Level::Warn, "doc comment in TypeScript differs from the Luau docs"),
 ];
 
 /// The rule registry: every rule with its id, default level and summary, in [`Rule`] order.
-pub static RULES: [RuleInfo; 19] = TABLE;
+pub static RULES: [RuleInfo; 23] = TABLE;
 
 /// Every rule id, in registry order.
-static IDS: [&str; 19] = {
-    let mut ids = [""; 19];
+static IDS: [&str; 23] = {
+    let mut ids = [""; 23];
     let mut i = 0;
     while i < TABLE.len() {
         ids[i] = TABLE[i].id;
@@ -212,7 +239,7 @@ static IDS: [&str; 19] = {
 
 impl Rule {
     /// Every rule, in registry order.
-    pub const ALL: [Rule; 19] = [
+    pub const ALL: [Rule; 23] = [
         Rule::MissingDocs,
         Rule::ParamMismatch,
         Rule::ReturnMismatch,
@@ -232,6 +259,10 @@ impl Rule {
         Rule::ProbeImprecise,
         Rule::ProbeParamName,
         Rule::ProbeMissing,
+        Rule::DtsMissing,
+        Rule::DtsUnknown,
+        Rule::DtsParamName,
+        Rule::DtsDocs,
     ];
 
     /// The rule's registry entry.
@@ -343,6 +374,10 @@ mod tests {
             (Rule::ProbeImprecise, Allow),
             (Rule::ProbeParamName, Warn),
             (Rule::ProbeMissing, Warn),
+            (Rule::DtsMissing, Warn),
+            (Rule::DtsUnknown, Warn),
+            (Rule::DtsParamName, Warn),
+            (Rule::DtsDocs, Warn),
         ];
         for (rule, level) in expected {
             assert_eq!(rule.default_level(), level, "{rule}");

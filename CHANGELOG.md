@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+- `[output.site]` makes `gloss emit` build a complete docs website with no other tools: a home page, the guides, API pages with source links, search, highlighted code, light and dark themes and a 404 page.
+- `gloss init` sets up that site, and turns `moonwave.toml` into its settings when the project has one.
+- `gloss serve` previews the site locally, rebuilding it and reloading open pages as you edit.
+- `gloss dts` checks hand-written roblox-ts declarations against the Luau API and writes their doc comments from the Luau docs. Set it up under `[dts]`; `gloss check` then reports `dts-missing`, `dts-unknown`, `dts-param-name` and `dts-docs`.
+- Links in the summary lines `gloss pack` writes, and in the comments `gloss dts` writes, go to the `[output.site]` address when `[output.starlight]` has none.
+
 ## 0.1.1
 
 - A doc comment directly above `return function(...)` or `return { ... }` in an entry module now documents the package.
