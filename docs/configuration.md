@@ -35,7 +35,8 @@ stubs = ["ServerScriptService/Services/Shop"]
 
 The prelude supplies names that examples use without defining. Mount a Rojo
 project, directory or file at the path the example requires. List modules
-supplied by the reader in `stubs` to check them as `any`.
+supplied by the reader in `stubs` to check them as `any`; a package that isn't
+mounted is checked that way only when listed.
 
 Annotations in guide code blocks change how they are checked:
 
@@ -45,7 +46,7 @@ Annotations in guide code blocks change how they are checked:
 | ```` ```lua fails ```` | The block must produce an error |
 | ```` ```lua path=ReplicatedStorage/Shared/Shop ```` | Check the block as that module; add `class=Script` for a script |
 | `x = "s" --! error` | This line must produce an error |
-| `--# local Data = require(script.Data)` | Checked as if `--# ` were not there |
+| `--# local Data = require(script.Data)` | Checked as if `--# ` were not there, and left out of the pages `gloss emit` writes |
 
 A comment such as `-- ReplicatedStorage/Shared/Shop.luau` in a block's first
 lines also places it. For Markdown you can't edit, put the same annotations in

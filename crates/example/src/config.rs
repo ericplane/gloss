@@ -20,7 +20,7 @@ pub struct ExampleConfig {
     pub mount: BTreeMap<String, PathBuf>,
     /// DataModel path to the path it re-exports, as Wally's link modules do.
     pub link: BTreeMap<String, String>,
-    /// DataModel paths of the reader's own modules: checked as `any`, without a warning.
+    /// DataModel paths of the reader's own modules or unmounted packages: checked as `any`, without a warning.
     pub stubs: Vec<String>,
     /// The Roblox definitions file. Default `.cache/globalTypes.d.luau`, then `globalTypes.d.luau`.
     pub definitions: Option<PathBuf>,

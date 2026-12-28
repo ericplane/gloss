@@ -314,7 +314,7 @@ dependencies = [
 
 [[package]]
 name = "gloss-api"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gloss-emit",
  "gloss-model",
@@ -326,7 +326,7 @@ dependencies = [
 
 [[package]]
 name = "gloss-check"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gloss-doc",
  "gloss-model",
@@ -338,7 +338,7 @@ dependencies = [
 
 [[package]]
 name = "gloss-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -362,14 +362,14 @@ dependencies = [
 
 [[package]]
 name = "gloss-doc"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "gloss-dts"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gloss-check",
  "gloss-edit",
@@ -385,14 +385,14 @@ dependencies = [
 
 [[package]]
 name = "gloss-edit"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "similar",
 ]
 
 [[package]]
 name = "gloss-emit"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gloss-doc",
  "gloss-highlight",
@@ -405,7 +405,7 @@ dependencies = [
 
 [[package]]
 name = "gloss-example"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "globset",
  "gloss-check",
@@ -418,14 +418,14 @@ dependencies = [
 
 [[package]]
 name = "gloss-highlight"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "full_moon",
 ]
 
 [[package]]
 name = "gloss-model"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gloss-doc",
  "gloss-resolve",
@@ -437,7 +437,7 @@ dependencies = [
 
 [[package]]
 name = "gloss-pack"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gloss-doc",
  "gloss-syntax",
@@ -445,7 +445,7 @@ dependencies = [
 
 [[package]]
 name = "gloss-probe"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gloss-example",
  "gloss-model",
@@ -458,7 +458,7 @@ dependencies = [
 
 [[package]]
 name = "gloss-resolve"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gloss-syntax",
  "ignore",
@@ -469,7 +469,7 @@ dependencies = [
 
 [[package]]
 name = "gloss-sidecar"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gloss-doc",
  "gloss-edit",
@@ -477,14 +477,14 @@ dependencies = [
 
 [[package]]
 name = "gloss-syntax"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "full_moon",
 ]
 
 [[package]]
 name = "gloss-typetext"
-version = "0.2.0"
+version = "0.2.1"
 
 [[package]]
 name = "hashbrown"

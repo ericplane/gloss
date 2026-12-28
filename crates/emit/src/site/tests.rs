@@ -249,6 +249,21 @@ fn guides_are_converted() {
 }
 
 #[test]
+fn hidden_example_lines_are_left_out_of_pages() {
+    let model = model();
+    let mut sources = sources();
+    sources.texts.insert(
+        "docs/guide/setup.md".to_owned(),
+        "# Setup\n\n```lua\n--# local Net = require(script.Net)\n\nNet.Define(\"Ping\")\n--# Net.Server.WaitReady(player)\n```\n\n\
+         ```text\n--# kept\n```\n"
+            .to_owned(),
+    );
+    let output = starlight(&config(), &[&model], &sources).unwrap();
+    let setup = file(&output, "site/docs/setup.md");
+    assert!(setup.contains("```lua\nNet.Define(\"Ping\")\n```\n\n```text\n--# kept\n```\n"), "{setup}");
+}
+
+#[test]
 fn the_overview_and_sidebar_follow_the_order() {
     let model = model();
     let output = starlight(&config(), &[&model], &sources()).unwrap();

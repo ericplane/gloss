@@ -669,13 +669,15 @@ struct Stubs {
 
 const PACKAGE_FOLDERS: [&str; 3] = ["Packages", "DevPackages", "ServerPackages"];
 
-/// Whether a required path may be stubbed: undefined, and not in a package or a mount.
-fn stubbable(path: &[String], tree: &Node, fixed: &[Vec<String>]) -> bool {
+/// Whether a required path may be stubbed: undefined, not in a mount, and in a package folder
+/// only when `listed` in `[example] stubs`.
+fn stubbable(path: &[String], tree: &Node, fixed: &[Vec<String>], listed: bool) -> bool {
     path.len() >= 2
         && ROOTS.contains(&path[0].as_str())
-        && !path[1..]
-            .iter()
-            .any(|s| PACKAGE_FOLDERS.contains(&s.as_str()))
+        && (listed
+            || !path[1..]
+                .iter()
+                .any(|s| PACKAGE_FOLDERS.contains(&s.as_str())))
         && !fixed.iter().any(|m| path.starts_with(m))
         && tree.find(path).is_none()
 }
@@ -700,7 +702,9 @@ fn plan_stubs(
             continue;
         }
         for require in &p.requires.requires {
-            if !stubbable(&require.path, tree, fixed) {
+            let shown = require.path.join("/");
+            let is_listed = listed.contains(&shown);
+            if !stubbable(&require.path, tree, fixed, is_listed) {
                 continue;
             }
             let types = stubs.modules.entry(require.path.clone()).or_default();
@@ -710,8 +714,7 @@ fn plan_stubs(
                     *entry = (*entry).max(*arity);
                 }
             }
-            let shown = require.path.join("/");
-            if block.info.no_check || listed.contains(&shown) {
+            if block.info.no_check || is_listed {
                 continue;
             }
             let line = match p.rows.get(require.line.saturating_sub(1)).map(|r| r.origin) {
@@ -949,29 +952,55 @@ mod tests {
         assert!(stubbable(
             &segments("ReplicatedStorage/Shared/Combat"),
             &tree,
-            &fixed
+            &fixed,
+            false
         ));
         assert!(!stubbable(
             &segments("ReplicatedStorage/Shared/Net"),
             &tree,
-            &fixed
+            &fixed,
+            false
         ));
         assert!(!stubbable(
             &segments("ReplicatedStorage/Packages/Fusion"),
             &tree,
-            &fixed
+            &fixed,
+            false
         ));
         assert!(!stubbable(
             &segments("ServerScriptService/Lib/Inner"),
             &tree,
-            &fixed
+            &fixed,
+            false
         ));
-        assert!(!stubbable(&segments("Nowhere/Thing"), &tree, &fixed));
+        assert!(!stubbable(&segments("Nowhere/Thing"), &tree, &fixed, false));
+        // Listing a package path in `[example] stubs` stubs it; a mount or a defined path still wins.
+        assert!(stubbable(
+            &segments("ReplicatedStorage/DevPackages/Fusion"),
+            &tree,
+            &fixed,
+            true
+        ));
+        assert!(!stubbable(
+            &segments("ServerScriptService/Lib/Packages/Inner"),
+            &tree,
+            &fixed,
+            true
+        ));
+        assert!(!stubbable(
+            &segments("ReplicatedStorage/Shared/Net"),
+            &tree,
+            &fixed,
+            true
+        ));
 
-        // A listed stub is still checked as `any`, without a warning.
+        // A listed stub is still checked as `any`, without a warning, also in a package folder; an
+        // unlisted package is left for luau-lsp to report.
         let md = "```lua\nlocal ReplicatedStorage = game:GetService(\"ReplicatedStorage\")\n\
                   local Combat = require(ReplicatedStorage.Shared.Combat)\n\
-                  local Shop = require(ReplicatedStorage.Shared.Shop)\n```\n";
+                  local Shop = require(ReplicatedStorage.Shared.Shop)\n\
+                  local React = require(ReplicatedStorage.Packages.React)\n\
+                  local Fusion = require(ReplicatedStorage.Packages.Fusion)\n```\n";
         let blocks = extract("a.md", md);
         let mut prepared: Vec<Prepared> = blocks.iter().map(prepare).collect();
         let services: BTreeSet<String> = ["ReplicatedStorage".to_owned()].into();
@@ -980,12 +1009,19 @@ mod tests {
             p.file = Some(PathBuf::from("a.luau"));
             add_context(p, &Globals::builtin(), &Prelude::default(), &services);
         }
-        let listed = ["ReplicatedStorage/Shared/Shop".to_owned()];
+        let listed = [
+            "ReplicatedStorage/Shared/Shop".to_owned(),
+            "ReplicatedStorage/Packages/React".to_owned(),
+        ];
         let stubs = plan_stubs(&blocks, &prepared, &tree, &fixed, None, &listed);
         let stubbed: Vec<String> = stubs.modules.keys().map(|path| path.join("/")).collect();
         assert_eq!(
             stubbed,
-            ["ReplicatedStorage/Shared/Combat", "ReplicatedStorage/Shared/Shop"]
+            [
+                "ReplicatedStorage/Packages/React",
+                "ReplicatedStorage/Shared/Combat",
+                "ReplicatedStorage/Shared/Shop"
+            ]
         );
         let warned: Vec<&str> = stubs
             .warnings

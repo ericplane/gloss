@@ -34,6 +34,70 @@ pub fn strip_frontmatter(text: &str) -> &str {
     text
 }
 
+/// Leaves out the lines that `--# ` hides in `lua` and `luau` code blocks: `gloss check` reads them,
+/// readers don't. A block that had some loses its leading and trailing blank lines, and a run of
+/// blank lines in it becomes one.
+pub fn drop_hidden_lines(text: &str) -> String {
+    let mut fences = Fences::default();
+    let mut out: Vec<&str> = Vec::new();
+    // The open Luau block: where its code starts in `out`, and whether a line was left out.
+    let mut block: Option<(usize, bool)> = None;
+    for line in text.split('\n') {
+        let was_open = fences.is_open();
+        let fenced = fences.line(line);
+        if !was_open {
+            if fenced && is_luau_fence(line) {
+                block = Some((out.len() + 1, false));
+            }
+            out.push(line);
+        } else if !fences.is_open() {
+            if let Some((start, true)) = block.take() {
+                tidy_blank_lines(&mut out, start);
+            }
+            out.push(line);
+        } else if let Some((_, dropped)) = &mut block
+            && is_hidden(line)
+        {
+            *dropped = true;
+        } else {
+            out.push(line);
+        }
+    }
+    if let Some((start, true)) = block {
+        tidy_blank_lines(&mut out, start);
+    }
+    out.join("\n")
+}
+
+/// Whether `line` opens a block `gloss check` reads: its language is `lua` or `luau`.
+fn is_luau_fence(line: &str) -> bool {
+    let rest = line.trim_start_matches([' ', '\t']);
+    let Some(marker) = rest.chars().next() else { return false };
+    let lang = rest.trim_start_matches(marker).split_whitespace().next().unwrap_or("");
+    lang.eq_ignore_ascii_case("lua") || lang.eq_ignore_ascii_case("luau")
+}
+
+/// Whether `gloss check` reads `line` as hidden: `--# code`, or `--#` alone.
+fn is_hidden(line: &str) -> bool {
+    let body = line.trim_start_matches([' ', '\t']);
+    body.starts_with("--# ") || body.trim_end() == "--#"
+}
+
+/// Drops the blank lines at the start and end of `lines[start..]`, and all but the first of each run.
+fn tidy_blank_lines(lines: &mut Vec<&str>, start: usize) {
+    let code: Vec<&str> = lines.drain(start..).collect();
+    for line in code {
+        let blank = line.trim().is_empty();
+        if blank && lines[start..].last().is_none_or(|last| last.trim().is_empty()) {
+            continue;
+        }
+        lines.push(line);
+    }
+    while lines.len() > start && lines.last().is_some_and(|last| last.trim().is_empty()) {
+        lines.pop();
+    }
+}
+
 /// Converts admonitions into Starlight asides; `details` is the class prefix of collapsible notes.
 pub fn admonitions(text: &str, details: &str) -> String {
     let text = docusaurus(text);
@@ -594,5 +658,21 @@ mod tests {
     fn frontmatter() {
         assert_eq!(strip_frontmatter("---\ntitle: x\n---\n# T\n"), "# T\n");
         assert_eq!(strip_frontmatter("# T\n---\n"), "# T\n---\n");
+    }
+
+    #[test]
+    fn hidden_lines_are_left_out_of_luau_blocks() {
+        let text = "Text\n--# not code\n\n```lua\n--# local Shop = require(script.Shop)\n--#\n\nlocal a = 1\n\n\
+                    --# local b = 2\n\nprint(a)\n--#region kept\n\t--# Mount(Shop)\n\n```\n\n\
+                    ~~~~Luau title=\"x\"\n  --# hidden\n  local c = 3\n~~~~\n\n```toml\n--# kept\n```\n\n\
+                    ```lua\nlocal d = 4\n\n\nprint(d)\n```\n\n```lua\n--#\n";
+        assert_eq!(
+            drop_hidden_lines(text),
+            "Text\n--# not code\n\n```lua\nlocal a = 1\n\nprint(a)\n--#region kept\n```\n\n\
+             ~~~~Luau title=\"x\"\n  local c = 3\n~~~~\n\n```toml\n--# kept\n```\n\n\
+             ```lua\nlocal d = 4\n\n\nprint(d)\n```\n\n```lua"
+        );
+        let plain = "# T\n\n```lua\nlocal a = 1\n\n\nprint(a)\n```\n";
+        assert_eq!(drop_hidden_lines(plain), plain);
     }
 }

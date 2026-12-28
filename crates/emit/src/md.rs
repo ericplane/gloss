@@ -9,6 +9,11 @@ pub struct Fences {
 }
 
 impl Fences {
+    /// Whether the lines fed so far leave a fenced block open.
+    pub fn is_open(&self) -> bool {
+        self.open.is_some()
+    }
+
     /// Feeds one line. True when the line is part of a fenced block, fences included.
     pub fn line(&mut self, line: &str) -> bool {
         let trimmed = line.trim_start_matches([' ', '\t']);

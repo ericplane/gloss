@@ -345,7 +345,7 @@ impl<'m> Builder<'m> {
                     lines.push(line.to_owned());
                 }
             }
-            let body = lines.join("\n");
+            let body = convert::drop_hidden_lines(&lines.join("\n"));
             let body = match self.style {
                 Style::Starlight | Style::Html => convert::admonitions(&body, &self.details),
                 Style::Github => body,

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- `[example] stubs` now stubs modules in a `Packages`, `DevPackages` or `ServerPackages` folder, which it ignored before. A package that is neither mounted nor listed is still reported.
+- `gloss emit` now leaves the hidden `--# ` lines of `lua` and `luau` code blocks out of the pages it writes, along with the blank lines they leave at the start or end of a block.
+
 ## 0.2.0
 
 - `[output.site]` makes `gloss emit` build a complete docs website with no other tools: a home page, the guides, API pages with source links, search, highlighted code, light and dark themes and a 404 page.
